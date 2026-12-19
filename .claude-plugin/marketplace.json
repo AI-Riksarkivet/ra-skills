@@ -69,6 +69,12 @@
       "description": "pytest at the suite level — markers and strict markers, xdist, --durations and hang limits, the red check that proves a test can fail, and pruning redundant tests with per-test coverage."
     },
     {
+      "name": "writing-prose",
+      "source": "./skills/writing-prose",
+      "skills": "./",
+      "description": "How project prose reads: design docs, ADRs, READMEs, issue bodies, closing comments, commit messages and agent reports. Four rules, a design-doc standard, and a fresh-context prose review brief. NOT for code comments or agent-facing documents."
+    },
+    {
       "name": "python-infrastructure",
       "source": "./skills/python-infrastructure",
       "skills": "./",
