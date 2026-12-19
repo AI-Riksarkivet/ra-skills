@@ -8,6 +8,7 @@ Annotations are enforced documentation. This project runs `ty check` in CI; unty
 - Annotations are evaluated lazily (3.14+)
 - Union syntax
 - Type narrowing with guards
+- When the checker complains: casts and suppressions
 - Sentinels (3.15+)
 - Generics (PEP 695 syntax)
 - Generic repository pattern
@@ -95,6 +96,32 @@ def process_items(items: list[Item | None]) -> list[ProcessedItem]:
     valid_items = [item for item in items if item is not None]
     # valid_items: list[Item]
     return [process(item) for item in valid_items]
+```
+
+## When the checker complains: casts and suppressions
+
+A complaint from `ty` is a design question before it is a typing one. Ask first whether the checker is right:
+
+- **The type says more than the value can be.** A value that is never `None` is not typed `X | None`; fix the
+  annotation at its source (the function that returns it, the model field), and the complaint goes with it.
+- **The value really can be absent.** Narrow it with a check that raises a descriptive error, as above. The error
+  names what was missing and where, so a failure reads as the bug it is.
+- **`cast` only where something proves the type.** The code that built the value, or a runtime check just before,
+  shows the type `cast` names; say which in the line above it. A `cast` that states what you wish were true hides the
+  same bug the complaint pointed at.
+- **`assert x is not None` added only to quiet the checker is a suppression.** Asserts vanish under `python -O`, and
+  the state it waves through is still reachable. Raise, or fix the annotation.
+- **No `# type: ignore` or `# ty: ignore`.** Each is a complaint left unanswered; narrow, fix the annotation, or cast
+  on stated evidence instead.
+
+```python
+# Bad: the cast asserts what nobody checked
+row = cast(Row, rows.get(key))
+
+# Good: the absence is a real case, and it fails by name
+row = rows.get(key)
+if row is None:
+    raise KeyError(f"no row {key!r} in {table_name}")
 ```
 
 ## Sentinels (3.15+)
