@@ -230,6 +230,26 @@ class Coords(BaseModel):
     lon: float
 ```
 
+### Guards for a state the model rules out
+
+Once a value has passed its model, a required field is present and has its declared type. A check for its absence, or a
+`.get()` chain over the same data as a raw dict, guards a state that cannot occur: it reads as though it could, and it
+hides a real gap behind a quiet default. Read the field, and put any rule the model does not yet hold into the model.
+
+```python
+class Job(BaseModel):
+    id: str
+    owner: User
+
+# BAD: owner is required, and job is validated
+name = job.owner.name if job.owner and job.owner.name else "unknown"
+name = payload.get("owner", {}).get("name", "unknown")  # the same data, unvalidated
+
+# GOOD: validate once at the boundary, then read
+job = Job.model_validate(payload)
+name = job.owner.name
+```
+
 ## Version-move anti-patterns
 
 ### Pinning a test's input to an interpreter limit
@@ -410,6 +430,7 @@ Before finalizing code, verify:
 - [ ] All public functions have type hints
 - [ ] Collections have type parameters
 - [ ] All structured models are Pydantic (no `@dataclass`)
+- [ ] No guard for a state the model already rules out
 - [ ] Error paths are tested
 - [ ] Edge cases are covered
 - [ ] No `object()` sentinel on a 3.15 floor (`sentinel("NAME")`)
@@ -420,8 +441,11 @@ Before finalizing code, verify:
 
 ## Top gotchas
 
-Mutable-default and `assert`-stripping gotchas live in `SKILL.md` § Top gotchas.
-
+- **A mutable default argument is shared across calls** — `def f(x=[])` builds the list once, at definition, so each call
+  appends to the same one (measured on 3.15.2: the second `f()` returns two items). Default to `None` and build inside;
+  a Pydantic field uses `Field(default_factory=list)`.
+- **`python -O` removes every `assert`** (measured on 3.15.2). An `assert` documents an invariant; input validation
+  raises.
 - **Bare `except:` catches `KeyboardInterrupt`** — silently absorbs Ctrl+C in long-running loops. Always be specific.
 - **`is` vs `==` for cached small ints/strings** — `a is b` works for small ints (-5..256) and interned strings, fails unpredictably otherwise. Always `==` for value comparison.
 - **`__slots__` breaks pickling, weakref, and multiple inheritance** unless declared exactly right.
