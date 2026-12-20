@@ -63,6 +63,22 @@ The finder cannot see a test whose only production lines are a lazy import insid
 a test that imports a function and asserts `callable()` on it. Read the asserts too: a test with no
 Act is a candidate whatever its line count.
 
+### Tautologies coverage cannot see
+
+These run production lines, so the finder above does not list them, and they cannot go red. Read each test's
+asserts and ask where the expected value came from:
+
+| Shape | Looks like | Find it |
+| --- | --- | --- |
+| A test of a constant | `assert PAGE_SIZE == 100`; a parametrize table copied from a module's mapping | an assert whose both sides are literals or module-level names, with no call between them |
+| A test of its own double | `monkeypatch.setattr(mod, "HANDLERS", {"a": fake})`, then assert `fake` was chosen | a `monkeypatch`, `patch` or fixture that sets a value the assert then reads back |
+| A test that cannot fail as written | a loop over an empty list; `assert result or True`; an assert inside an `except` that never runs | the red check: break the line it names; it stays green |
+| A test of a copy of the code | the test re-implements the function, or computes the expected value with the code's own formula | an expected value built by code rather than written as a value; compare it with the function under test |
+
+Each is deleted, or rewritten to assert a value the requester stated against a call of the real code
+(`writing-python` → `references/testing.md` § What a test is for). The red check of step 4 confirms
+the verdict: a tautology stays green with the line it names broken.
+
 ## 3. Subset twins
 
 For two tests of the same seam, if test A's `|run` lines are a subset of test B's and A asserts nothing

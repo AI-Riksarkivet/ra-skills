@@ -53,6 +53,10 @@ Read this section before writing or deleting a test. Everything below it is tech
    fail. The red check at write time is that proof.
    Done when: red with the bug, green without it, and deleting the test would leave that bug uncaught.
 
+   **The expected value comes from the requester, verbatim**, inputs and outputs as they stated them:
+   "a $100 order costs $100, a $101 order $90.90" is `assert price(Decimal("101")) == Decimal("90.90")`.
+   Why: an expectation the test computes with the code's own formula agrees with the code's bug.
+
 3. **Code shape belongs in a linter.** A rule about how code is written (a banned import or
    decorator, a layer that must not import another) is a ruff rule or an import-linter contract, or
    it is nowhere. It is not a test that reads source text, parses an AST, greps prose or docs, or
@@ -329,6 +333,10 @@ A FastAPI app under test also needs its lifespan run. See `fastapi` → `referen
 - **No sleeping to wait for something.** Poll the condition against a deadline, wait on an
   `asyncio.Event`/`threading.Event`, or inject the clock.
   Why: a fixed sleep is too short on a loaded machine (flaky) and too long everywhere else (slow).
+- **A TTL, lease or expiry is reached by setting it short or moving an injected clock**, never by
+  sleeping past the production value. Make the bound a parameter the test can set, or read the time
+  through a clock the test advances.
+  Why: a sleep past a real TTL costs its full length on every run and still races the expiry.
 - **Bound every wait**: client timeouts, broker connects, poll deadlines, and exporters flushed at
   exit. A real OTLP exporter pointed at an endpoint nothing serves waits out its timeout (the SDK
   default is 10 s) when the process exits, so a suite that builds real exporters sets

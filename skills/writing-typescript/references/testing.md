@@ -1,6 +1,27 @@
 # Testing (Vitest)
 
-Vitest-based test patterns for both the SvelteKit app and the component library. For Clean Code test rules (T1-T9, F.I.R.S.T.), see `clean-code.md` § Tests.
+Vitest-based test patterns for both the SvelteKit app and the component library. For Clean Code test rules (T1-T9, F.I.R.S.T.), see `clean-code.md` § Tests. The rules for what a test is for are the same as Python's: `writing-python` → `references/testing.md` § What a test is for. The short form follows.
+
+## What a test is for
+
+1. **Assert what a caller sees**: a return value, the DOM a person reads, a request that left the code. Not an internal call sequence.
+2. **A test that cannot fail is not a test.** Delete it on sight:
+   - a test of a **constant**: `expect(MAX_PAGE).toBe(100)` restates the source;
+   - a test of a **double you set**: swap in your own handler map, stub or `mockResolvedValue`, then assert that what you put in comes back;
+   - a test of a **copy of the code**: the test re-implements the function (or computes the expected value with the code's own formula) and compares the two, so a bug in the formula is in both.
+
+   ```typescript
+   // bad: the expected value is the code's own formula, so its bug agrees with itself
+   expect(priceCents(10_100)).toBe(10_100 * (1 - discountFor(10_100)));
+
+   // good: the requester's words, verbatim: "a $100 order costs $100, a $101 order $90.90"
+   expect(priceCents(10_000)).toBe(10_000);
+   expect(priceCents(10_100)).toBe(9_090);
+   ```
+
+3. **See it red before keeping it.** Write the test before the code and watch it fail. For a test written after the code, break the line the test is about, run the test, see it fail on its own assertion (not on an import error or a timeout), and restore.
+   Why: a test that has never been red may be unable to fail: a wrong selector, an assert on a mock you configured, a loop over an empty list.
+   Done when: red with the line broken, green with it restored, and you can paste the failing assertion line.
 
 ## Setup
 
@@ -135,7 +156,56 @@ describe('paginate boundaries', () => {
 });
 ```
 
+## Time
+
+Never wait on the real clock with a fixed sleep: it is too short on a loaded machine and too long everywhere else. Fake the timers, or inject a clock the code reads.
+
+```typescript
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+beforeEach(() => {
+	vi.useFakeTimers();
+	vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+});
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+it('expires a session after its TTL', async () => {
+	const session = openSession({ ttlMs: 300_000 });
+	await vi.advanceTimersByTimeAsync(300_000);
+	expect(session.expired).toBe(true);
+});
+```
+
+`advanceTimersByTimeAsync` also runs the promise callbacks the timers schedule; the sync `advanceTimersByTime` does not. Code that takes a `now: () => number` needs no fake timers at all: pass one the test moves.
+
+## Properties with fast-check
+
+Where a pure function has a law (a round trip, an invariant, idempotence, agreement with a slow obvious version), state the law and let fast-check generate the inputs. The shapes, why properties come in pairs, and when an example list is enough: `writing-python` → `references/testing.md` § Property tests.
+
+```typescript
+import fc from 'fast-check';
+import { expect, it } from 'vitest';
+
+it('parses what it writes', () => {
+	fc.assert(
+		fc.property(arbitraryView, (view) => {
+			expect(parseView(writeView(view))).toEqual(view);
+		}),
+		{ seed: 42, examples: [[viewWithEmptyQuery]] }, // a past counterexample, pinned
+	);
+});
+```
+
+- **CI runs a fixed seed** (per call as above, or once with `fc.configureGlobal({ seed })` in the setup file), so a failure repeats on every push; a local run may drop it to find new cases.
+- **A failure prints its shrunk counterexample.** Pin it in `examples`, then fix the code.
+
+fast-check's options here are from its documentation, not run.
+
 ## Mocking
+
+Run your own code and cheap collaborators for real; double only what you do not own and cannot run locally. A mock of your own module tests the mock (§ What a test is for).
 
 ### Function mocks
 
@@ -313,9 +383,9 @@ bun run vitest --bail=1              # stop on first failure
 | `test.skip` without a reason                                    | Either fix it or delete it. If keeping, comment WHY.       |
 | `test.only` committed                                           | Pre-commit hook should reject it.                          |
 | Multiple assertions about different things in one test          | One concept per test                                       |
-| Tests that hit real databases / network in unit suites          | Mock the boundary; use MSW for HTTP                        |
+| Mocking your own modules                                        | Run cheap collaborators for real; double only what you do not own (MSW for a third party's HTTP) |
 | Tests that pass when run alone but fail in suite                | Tests must be independent (F.I.R.S.T.)                     |
-| Tests with arbitrary `await sleep(500)`                         | Wait for a specific condition with `waitFor`               |
+| Tests with arbitrary `await sleep(500)`                         | Wait for a condition with `waitFor`; for time, § Time      |
 | Asserting `toHaveBeenCalled()` without `toHaveBeenCalledWith()` | Assert the arguments too — that's the contract             |
 | Reaching into private internals to test                         | Test public behavior. If you must reach in, refactor first |
 

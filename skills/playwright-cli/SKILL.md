@@ -393,6 +393,7 @@ playwright-cli show --annotate
 ## Specific tasks
 
 * **Running and Debugging Playwright tests** [references/playwright-tests.md](references/playwright-tests.md)
+* **Writing end-to-end tests that fail only on a real bug** [references/writing-e2e.md](references/writing-e2e.md)
 * **Request mocking** [references/request-mocking.md](references/request-mocking.md)
 * **Running Playwright code** [references/running-code.md](references/running-code.md)
 * **Browser session management** [references/session-management.md](references/session-management.md)

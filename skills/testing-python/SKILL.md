@@ -36,6 +36,8 @@ PYTHONDONTWRITEBYTECODE=1 uv run pytest <test_file>::<test_name>   # expect: pas
   the integration test (`writing-python` → `references/testing.md` § Tiers).
 - **A fix already committed**: reverse it with `git show <sha> -- <path> | git apply -R`, and restore
   it with `git checkout -- <path>`.
+- **Report it.** Paste the red run's failing assertion line. A red check that was reasoned about but not
+  run is reported as not run.
 
 Done when: the test is red with the fix reverted, on its own assertion, green with the fix restored,
 and no other test went red on the revert.
