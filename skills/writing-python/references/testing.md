@@ -17,6 +17,7 @@ which lanes, the fixtures it already ships) lives in that project's skill.
 - Async
 - Determinism
 - Boundaries
+- Property tests
 - `skip` and `xfail`
 
 ## What a test is for
@@ -372,6 +373,49 @@ def test_last_day_of_month(year: int, month: int, last: int) -> None:
 ```
 
 December is not added: it walks the same 31-day branch as January.
+
+## Property tests
+
+A property test states a rule that holds for every input, and Hypothesis generates the inputs. It earns
+its place where the inputs outnumber any case list: parsing, encodings, pricing and permission logic,
+and anything with a round trip. Everywhere else the cases of § Boundaries are the test.
+
+| Shape       | The rule                                                    |
+| ----------- | ----------------------------------------------------------- |
+| Round trip  | `decode(encode(x)) == x`                                    |
+| Invariant   | true of every output, boundaries included: a total is never negative |
+| Idempotence | `f(f(x)) == f(x)`: normalising a normal form changes nothing |
+| Oracle      | the fast implementation agrees with a slow known-good one   |
+
+**Properties come in pairs.** One property alone admits a trivial implementation: a `total` that always
+returns 0 ignores order. The second property is the one that implementation fails.
+
+```python
+from hypothesis import example, given
+from hypothesis import strategies as st
+
+prices = st.lists(st.integers(min_value=0))
+
+
+@given(prices)
+def test_total_ignores_order(items: list[int]) -> None:
+    assert total(items) == total(sorted(items))
+
+
+@given(prices, st.integers(min_value=0))
+@example([], 1)  # the shrunk counterexample of a past failure
+def test_total_grows_by_the_price_added(items: list[int], price: int) -> None:
+    assert total([*items, price]) == total(items) + price
+```
+
+- **CI runs the `ci` profile**, which Hypothesis ships: `derandomize=True`, no example database, no
+  deadline, so the same inputs run on every push. It loads by itself where `CI` or `GITHUB_ACTIONS` is
+  set; a lane that sets neither passes `--hypothesis-profile=ci`. A local run keeps the default
+  profile, whose random inputs are the ones that find new failures.
+- **A failure prints its shrunk counterexample** (`Failing test case: …`). Pin it as an `@example(...)` on the
+  property, which runs before any generated input on every run, then fix the code.
+
+Measured: hypothesis 6.177.1.
 
 ## `skip` and `xfail`
 

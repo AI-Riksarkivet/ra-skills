@@ -1,6 +1,6 @@
 ---
 name: testing-python
-description: pytest at the suite level — collection and markers (strict markers, testpaths, the skip list), parallel runs with pytest-xdist, hang limits, --durations, the red check that proves a new test can fail, and pruning redundant tests with per-test coverage. Use when a test does not collect or runs in no lane, when a suite is slow, hangs or fails only under -n, when proving a test goes red, or when auditing or pruning a suite.
+description: pytest at the suite level — collection and markers (strict markers, testpaths, the skip list), parallel runs with pytest-xdist, hang limits, --durations, the red check that proves a new test can fail, and pruning redundant tests with per-test coverage. Use when a test does not collect or runs in no lane, when a suite is slow, hangs or fails only under -n, when a test flakes, when proving a test goes red, when designing a protocol with leases, claims or retries on shared state, or when auditing or pruning a suite.
 ---
 
 # Testing Python: the suite
@@ -75,6 +75,21 @@ and no other test went red on the revert.
   - `--timeout-method=thread` fires whatever the test is blocked in, prints every thread's stack, and
     ends the process. In one process the run stops there, with no summary. Under `-n`, only that
     worker dies, the test is reported failed, and the run continues.
+
+## Flakes
+
+**A flake is a bug.** A test that fails and then passes on a rerun has a defect, its own or the code's, and
+the rerun measured its rate without fixing it. Reproduce it: loop the one test
+(`for i in $(seq 100); do uv run pytest <test_file>::<test_name> -q || break; done`), then raise the rate
+with what the failing run had (`-n <N>`, its file's other tests, a loaded machine). Fix the cause
+(`writing-python` → `references/testing.md` § Determinism), or report the test with its rate.
+
+Done when: the loop that reproduced it stays green.
+
+## Protocols
+
+Several writers on one state, a lease or claim that expires and is taken over, a retry, or an action
+that costs to do twice: model-check the design before writing it, `references/protocols.md`.
 
 ## Pruning a suite
 
