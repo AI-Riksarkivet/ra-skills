@@ -1,662 +1,104 @@
 ---
 name: zensical-setup
 description: >
-  Guide for setting up and configuring Zensical documentation sites.
-  Use when: create documentation site, configure zensical.toml, set up
-  navigation, change theme colors, configure fonts, add analytics,
-  deploy docs site, GitHub Pages, GitLab Pages, mkdocs.yml migration,
-  customize Zensical theme, template overrides, add CSS or JavaScript.
+  Zensical sites — `zensical.toml`, navigation, plugins, look and publishing. Use when starting a docs site, adding,
+  moving or renaming its pages, changing its look or templates, adding API docs, tags, a blog, versions or an
+  `llms.txt`, publishing to GitHub or GitLab Pages, checking docs in CI, or taking a site over from MkDocs. NOT for
+  what stands on a page (use `zensical-authoring`).
 ---
 
-# Zensical Site Setup & Configuration
+# Zensical sites
 
-Zensical is a modern static site generator for project documentation, built by
-the creators of Material for MkDocs. It uses TOML configuration (`zensical.toml`)
-and supports `mkdocs.yml` for migration. This skill covers installation,
-configuration, theming, navigation, deployment, and customization.
+A site is a `zensical.toml` beside a folder `docs/` of Markdown. Zensical comes from the makers of Material for MkDocs
+and takes over its settings and theme. This skill holds what the settings do not tell you.
 
-## Quick Start
+Every example was built with Zensical 0.1.8 (24 December 2026). The tool is in beta and has a release most weeks. For
+anything not here, or that behaves otherwise, read the current page: the docs are served as Markdown, listed in
+`https://zensical.org/docs/llms.txt`, each at an address like `https://zensical.org/docs/setup/navigation/index.md`.
+
+## Scope routing
+
+| If you need to… | Read |
+| --- | --- |
+| Order the menu, keep a page off the site or out of the menu, rename, move or split a page | `references/pages.md` |
+| Set colours, fonts, logo, icons, language, footer, or add CSS and JavaScript | `references/look.md` |
+| Change the theme's HTML: a news bar, a tag in the head, a partial, the 404 page | `references/templates.md` |
+| Add API docs, tags, a blog, dates, versions, an `llms.txt`, or find out whether a MkDocs plugin works | `references/plugins.md` |
+| Publish, check docs in CI, keep readers away from third parties, preview from a container or behind a proxy | `references/publish.md` |
+| Take a site over from MkDocs or Material for MkDocs | `references/from-mkdocs.md` |
+
+## Start
 
 ```bash
-# Install
-python3 -m venv .venv && source .venv/bin/activate && pip install zensical
-# Or with uv:
-uv init && uv add --dev zensical
-
-# Create project
-zensical new .
-
-# Preview
-zensical serve
-
-# Build
-zensical build
+uvx zensical new .            # zensical.toml, docs/, .github/workflows/docs.yml; files that exist stay
+uvx zensical serve            # http://localhost:8000, builds again on every change
+uvx zensical build --strict   # writes site/
 ```
 
-Generated structure:
-```
-.
-├─ .github/        # GitHub Actions workflow
-├─ docs/
-│  ├─ index.md
-│  └─ markdown.md
-└─ zensical.toml
-```
-
-## Configuration File
-
-Zensical uses `zensical.toml` (recommended) or `mkdocs.yml` (for migration).
-All settings live under the `[project]` scope.
-
-### Essential Settings
+`new` writes a full `zensical.toml`: keep it and change what the project needs. Add `site/` and `.cache/` to
+`.gitignore`, which it does not. These settings are the ones to fill in:
 
 ```toml
 [project]
-site_name = "My Site"                    # Required
-site_url = "https://example.com"         # Strongly recommended
-site_description = "Project docs"        # For HTML meta
-site_author = "Jane Doe"                 # For HTML meta
-copyright = "&copy; 2025 Jane Doe"       # Footer copyright
-docs_dir = "docs"                        # Source directory (default)
-site_dir = "site"                        # Output directory (default)
-use_directory_urls = true                # Pretty URLs (default)
-dev_addr = "localhost:7860"              # Dev server address (default)
-```
+site_name = "My project"                              # the only one that is required
+site_url = "https://my-org.github.io/my-project/"     # with the path the site is served under
+site_description = "One sentence for search engines."
+repo_url = "https://github.com/my-org/my-project"
+repo_name = "my-org/my-project"
+edit_uri = "edit/main/docs/"                          # the default says `master`
 
-### Theme Variant
-
-Two variants: `modern` (default, fresh design) and `classic` (matches Material for MkDocs).
-
-```toml
 [project.theme]
-variant = "classic"   # Use "classic" for Material for MkDocs look
-```
-
-## Navigation
-
-### Automatic Navigation
-
-By default, Zensical generates navigation from the folder structure.
-
-### Explicit Navigation
-
-```toml
-[project]
-nav = [
-  { "Home" = "index.md" },
-  { "About" = [
-    "about/index.md",
-    "about/vision.md",
-    "about/team.md"
-  ]},
-  { "GitHub Repo" = "https://github.com/org/repo" }  # External links
-]
-```
-
-### Navigation Features
-
-Enable features under `[project.theme]`:
-
-```toml
-[project.theme]
+language = "en"
 features = [
-  # Instant navigation (SPA-like behavior, requires site_url)
-  "navigation.instant",
-  "navigation.instant.prefetch",     # Prefetch on hover
-  "navigation.instant.progress",     # Progress bar on slow connections
-
-  # Navigation structure
-  "navigation.tabs",                 # Top-level sections as tabs
-  "navigation.tabs.sticky",          # Sticky tabs on scroll
-  "navigation.sections",             # Render top-level as groups
-  "navigation.expand",               # Expand all subsections by default
-  "navigation.indexes",              # Section index pages
-  "navigation.path",                 # Breadcrumb navigation
-  "navigation.prune",                # Reduce HTML size ~33%
-  "navigation.top",                  # Back-to-top button
-  "navigation.footer",               # Previous/next page links in footer
-  "navigation.tracking",             # Update URL with active anchor
-
-  # Table of contents
-  "toc.follow",                      # Auto-scroll TOC to active anchor
-  "toc.integrate",                   # TOC in left sidebar (incompatible with navigation.indexes)
-
-  # Instant previews (experimental, headerlinks only)
-  # Configured via markdown extension, see below
+  "content.action.edit",      # "Edit this page"; needs repo_url
+  "content.code.annotate",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",       # needs site_url
+  "navigation.path",
+  "navigation.top",
+  "search.highlight",
 ]
 ```
 
-**Incompatibilities:**
-- `navigation.prune` ↔ `navigation.expand`
-- `navigation.indexes` ↔ `toc.integrate`
+## House rules
 
-### Instant Previews
+- **Always set `site_url`.** Without it instant navigation and link previews silently do nothing, the sitemap is empty
+  and `llmstxt` stops the build.
+- **List every theme feature you want.** None is on by default, and a misspelt one is ignored. `navigation.indexes`
+  excludes `toc.integrate`, and `navigation.expand` excludes `navigation.prune`.
+- **Name the version in CI** (`uvx zensical@0.1.8 build`), so that a release does not change or break the site by itself.
 
-```toml
-[project.markdown_extensions.zensical.extensions.preview]
-configurations = [
-  { targets.include = ["setup/extensions/*", "customization.md"] }
-]
-```
+## Markdown extensions
 
-### Hiding Sidebars (per page, via front matter)
+**A `[project.markdown_extensions]` table replaces the default set; it does not add to it.** With one line in it, boxes,
+tabs, icons and diagrams turn into plain text, and a strict build passes. So:
 
-```yaml
----
-hide:
-  - navigation
-  - toc
-  - path
-  - footer
-  - tags
-  - feedback
----
-```
-
-## Colors
-
-### Color Scheme
+- **No table** if you need nothing that `zensical-authoring` marks as *add*.
+- **Otherwise the whole set, then your lines.** The set changes between versions, so take it from the tool:
+  `uvx zensical new /tmp/fresh` writes it out in `/tmp/fresh/zensical.toml`. Copy that table and add, for example:
 
 ```toml
-[project.theme.palette]
-scheme = "default"     # Light mode
-# scheme = "slate"     # Dark mode
-primary = "indigo"     # Header/sidebar/links color
-accent = "indigo"      # Interactive elements color
+pymdownx.blocks.caption = {}              # captions
+pymdownx.snippets.check_paths = true      # files from the repo on a page
 ```
 
-**Available primary colors:** red, pink, purple, deep-purple, indigo, blue,
-light-blue, cyan, teal, green, light-green, lime, yellow, amber, orange,
-deep-orange, brown, grey, blue-grey, black, white, custom.
+## What a strict build proves
 
-**Available accent colors:** red, pink, purple, deep-purple, indigo, blue,
-light-blue, cyan, teal, green, light-green, lime, yellow, amber, orange,
-deep-orange.
+`--strict` ends with exit code 1 on a Markdown link to a page, heading or picture that is not there, a redirect to a
+missing page, and an unknown setting directly under `[project]`. It passes all of these:
 
-### Color Palette Toggle (light/dark switch)
+- a `nav` entry whose page does not exist,
+- links written in HTML, links in included files, and absolute ones such as `/guide/`,
+- a stylesheet, script or logo that is missing, a misspelt feature or theme setting, an unknown icon on a page,
+- a plugin that Zensical does not know (`references/plugins.md` says how to find out).
 
-```toml
-[[project.theme.palette]]
-scheme = "default"
-toggle.icon = "lucide/sun"
-toggle.name = "Switch to dark mode"
+The link check in `references/publish.md` finds dead entries and links, and missing files. The rest needs a look at the
+page in `uvx zensical serve`.
 
-[[project.theme.palette]]
-scheme = "slate"
-toggle.icon = "lucide/moon"
-toggle.name = "Switch to light mode"
-```
+## Cross-skill boundaries
 
-### System Preference + Automatic Mode
-
-```toml
-[[project.theme.palette]]
-media = "(prefers-color-scheme)"
-toggle.icon = "lucide/sun-moon"
-toggle.name = "Switch to light mode"
-
-[[project.theme.palette]]
-media = "(prefers-color-scheme: light)"
-scheme = "default"
-toggle.icon = "lucide/sun"
-toggle.name = "Switch to dark mode"
-
-[[project.theme.palette]]
-media = "(prefers-color-scheme: dark)"
-scheme = "slate"
-toggle.icon = "lucide/moon"
-toggle.name = "Switch to system preference"
-```
-
-### Custom Colors via CSS
-
-Set `primary = "custom"` then define CSS variables:
-
-```css
-/* docs/stylesheets/extra.css */
-:root > * {
-  --md-primary-fg-color:        #EE0F0F;
-  --md-primary-fg-color--light: #ECB7B7;
-  --md-primary-fg-color--dark:  #90030C;
-}
-```
-
-### Custom Color Scheme
-
-```css
-[data-md-color-scheme="my-scheme"] {
-  --md-primary-fg-color: #EE0F0F;
-  /* ... */
-}
-
-/* Tune dark scheme hue */
-[data-md-color-scheme="slate"] {
-  --md-hue: 210;  /* 0-360 */
-}
-```
-
-## Fonts
-
-```toml
-[project.theme]
-font.text = "Inter"            # Body text (any Google Font)
-font.code = "JetBrains Mono"   # Code blocks (any Google Font)
-# font = false                 # Disable Google Fonts, use system fonts
-```
-
-Custom fonts via CSS:
-```css
-:root {
-  --md-text-font: "My Custom Font";
-  --md-code-font: "My Mono Font";
-}
-```
-
-## Logo & Icons
-
-```toml
-[project.theme]
-logo = "images/logo.png"            # Image file in docs/
-favicon = "images/favicon.png"
-
-[project.theme.icon]
-logo = "lucide/smile"               # Or use a bundled icon
-repo = "fontawesome/brands/github"  # Repository icon
-edit = "material/pencil"            # Edit page button
-view = "material/eye"               # View source button
-previous = "fontawesome/solid/angle-left"
-next = "fontawesome/solid/angle-right"
-
-[project.extra]
-homepage = "https://example.com"    # Override logo link target
-```
-
-### Bundled Icon Sets
-
-- Lucide, Material Design, FontAwesome, Octicons, Simple Icons
-- Over 10,000 icons available
-
-### Adding Custom Icons
-
-Place SVGs in `overrides/.icons/<set-name>/`:
-```toml
-[project.theme]
-custom_dir = "overrides"
-
-[project.markdown_extensions.pymdownx.emoji]
-emoji_index = "zensical.extensions.emoji.twemoji"
-emoji_generator = "zensical.extensions.emoji.to_svg"
-options.custom_icons = ["overrides/.icons"]
-```
-
-## Language
-
-```toml
-[project.theme]
-language = "en"       # 60+ languages supported
-direction = "ltr"     # or "rtl"
-```
-
-### Language Selector
-
-```toml
-[project.extra]
-alternate = [
-  { name = "English", link = "/en/", lang = "en" },
-  { name = "Deutsch", link = "/de/", lang = "de" }
-]
-```
-
-## Repository Integration
-
-```toml
-[project]
-repo_url = "https://github.com/org/repo"
-repo_name = "org/repo"
-edit_uri = "edit/main/docs/"
-
-[project.theme]
-features = [
-  "content.action.edit",   # Edit this page button
-  "content.action.view"    # View source button
-]
-```
-
-## Footer
-
-```toml
-[project]
-copyright = "Copyright &copy; 2025 My Company"
-
-[project.theme]
-features = ["navigation.footer"]
-
-[[project.extra.social]]
-icon = "fontawesome/brands/github"
-link = "https://github.com/org"
-
-[[project.extra.social]]
-icon = "fontawesome/brands/x-twitter"
-link = "https://x.com/handle"
-name = "Company on X"
-
-[project.extra]
-generator = false    # Remove "Made with Zensical" (consider keeping it!)
-```
-
-## Search
-
-Built-in, enabled by default. English only currently.
-
-```toml
-[project.theme]
-features = ["search.highlight"]   # Highlight search terms on result pages
-```
-
-## Header
-
-```toml
-[project.theme]
-features = [
-  "header.autohide",     # Hide header on scroll down
-  "announce.dismiss"     # Dismissable announcement bar
-]
-```
-
-Announcement bar via template override:
-```html
-<!-- overrides/main.html -->
-{% extends "base.html" %}
-{% block announce %}
-  Your announcement here!
-{% endblock %}
-```
-
-## Analytics
-
-```toml
-[project.extra.analytics]
-provider = "google"
-property = "G-XXXXXXXXXX"
-
-[project.extra.analytics.feedback]
-title = "Was this page helpful?"
-
-[[project.extra.analytics.feedback.ratings]]
-icon = "material/emoticon-happy-outline"
-name = "This page was helpful"
-data = 1
-note = "Thanks for your feedback!"
-
-[[project.extra.analytics.feedback.ratings]]
-icon = "material/emoticon-sad-outline"
-name = "This page could be improved"
-data = 0
-note = "Thanks for your feedback!"
-```
-
-## Data Privacy / Cookie Consent
-
-```toml
-[project.extra.consent]
-title = "Cookie consent"
-description = "We use cookies to measure our docs effectiveness."
-actions = ["accept", "manage"]
-
-[project.extra.consent.cookies]
-analytics = "Google Analytics"
-custom = "Custom cookie"
-```
-
-Change cookie settings link in footer:
-```toml
-[project]
-copyright = """
-  Copyright &copy; 2025 –
-  <a href="#__consent">Change cookie settings</a>
-"""
-```
-
-## Tags
-
-Tags work by default. Add to pages via front matter:
-```yaml
----
-tags:
-  - Setup
-  - Getting started
----
-```
-
-Tag icons:
-```toml
-[project.extra.tags]
-HTML5 = "html"
-
-[project.theme.icon.tag]
-default = "lucide/hash"
-html = "fontawesome/brands/html5"
-```
-
-## Offline Usage
-
-```toml
-[project.plugins.offline]
-# enabled = false  # To disable
-```
-
-Limitations: disable instant navigation, analytics, repo info, comments.
-
-## Custom CSS & JavaScript
-
-```toml
-[project]
-extra_css = ["stylesheets/extra.css"]
-extra_javascript = ["javascripts/extra.js"]
-```
-
-JavaScript modules:
-```toml
-[[project.extra_javascript]]
-path = "javascripts/extra.js"
-type = "module"
-```
-
-Async scripts:
-```toml
-[[project.extra_javascript]]
-path = "javascripts/extra.js"
-async = true
-```
-
-Important: use `document$` observable for instant navigation compatibility:
-```javascript
-document$.subscribe(function() {
-  console.log("Initialize third-party libraries here")
-})
-```
-
-## Template Overrides
-
-```toml
-[project.theme]
-custom_dir = "overrides"
-```
-
-### Override Blocks (recommended)
-
-```html
-<!-- overrides/main.html -->
-{% extends "base.html" %}
-
-{% block htmltitle %}
-  <title>Custom Title</title>
-{% endblock %}
-```
-
-Available blocks: `analytics`, `announce`, `config`, `container`, `content`,
-`extrahead`, `fonts`, `footer`, `header`, `hero`, `htmltitle`, `libs`,
-`outdated`, `scripts`, `site_meta`, `site_nav`, `styles`, `tabs`.
-
-### Override Partials
-
-Place files in `overrides/partials/` matching the theme's partial structure.
-
-### Custom Templates (per page)
-
-```yaml
----
-template: my_template.html
----
-```
-
-### Custom 404 Page
-
-Place `404.html` in the overrides directory.
-
-## Markdown Extensions (Default Configuration)
-
-Zensical has sensible defaults. If you need to customize, here is the full
-default expansion you can use as a starting point:
-
-```toml
-[project.markdown_extensions.abbr]
-[project.markdown_extensions.admonition]
-[project.markdown_extensions.attr_list]
-[project.markdown_extensions.def_list]
-[project.markdown_extensions.footnotes]
-[project.markdown_extensions.md_in_html]
-[project.markdown_extensions.toc]
-permalink = true
-[project.markdown_extensions.pymdownx.arithmatex]
-generic = true
-[project.markdown_extensions.pymdownx.betterem]
-smart_enable = "all"
-[project.markdown_extensions.pymdownx.caret]
-[project.markdown_extensions.pymdownx.details]
-[project.markdown_extensions.pymdownx.emoji]
-emoji_generator = "zensical.extensions.emoji.to_svg"
-emoji_index = "zensical.extensions.emoji.twemoji"
-[project.markdown_extensions.pymdownx.highlight]
-[project.markdown_extensions.pymdownx.inlinehilite]
-[project.markdown_extensions.pymdownx.keys]
-[project.markdown_extensions.pymdownx.mark]
-[project.markdown_extensions.pymdownx.smartsymbols]
-[project.markdown_extensions.pymdownx.superfences]
-[project.markdown_extensions.pymdownx.tabbed]
-alternate_style = true
-[project.markdown_extensions.pymdownx.tasklist]
-custom_checkbox = true
-[project.markdown_extensions.pymdownx.tilde]
-```
-
-To reset to MkDocs defaults (no extensions):
-```toml
-[project]
-markdown_extensions = {}
-```
-
-## Deployment
-
-### GitHub Pages (GitHub Actions)
-
-```yaml
-# .github/workflows/docs.yml
-name: Documentation
-on:
-  push:
-    branches: [master, main]
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/configure-pages@v5
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
-        with:
-          python-version: 3.x
-      - run: pip install zensical
-      - run: zensical build --clean
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
-      - uses: actions/deploy-pages@v4
-        id: deployment
-```
-
-Site appears at `<username>.github.io/<repository>`.
-
-### GitLab Pages
-
-```yaml
-# .gitlab-ci.yml
-pages:
-  stage: deploy
-  image: python:latest
-  script:
-    - pip install zensical
-    - zensical build --clean
-  pages:
-    publish: public
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-```
-
-**Important:** Set `site_dir = "public"` for GitLab Pages.
-
-Site appears at `<username>.gitlab.io/<repository>`.
-
-## Content Area Width
-
-```css
-/* docs/stylesheets/extra.css */
-.md-grid {
-  max-width: 1440px;
-  /* Or: max-width: initial; for full width */
-}
-```
-
-## mkdocstrings (API docs)
-
-```bash
-pip install mkdocstrings-python
-```
-
-```toml
-[project.plugins.mkdocstrings.handlers.python]
-paths = ["src"]
-inventories = ["https://docs.python.org/3/objects.inv"]
-
-[project.plugins.mkdocstrings.handlers.python.options]
-docstring_style = "google"
-inherited_members = true
-show_source = false
-```
-
-## Comment System (Giscus example)
-
-Override `partials/comments.html` with the Giscus script, then enable per page:
-```yaml
----
-comments: true
----
-```
-
-## CLI Reference
-
-| Command | Purpose |
-|---------|---------|
-| `zensical new <dir>` | Create new project |
-| `zensical serve` | Preview with live reload |
-| `zensical serve -o` | Preview and open browser |
-| `zensical serve -a localhost:3000` | Custom address |
-| `zensical build` | Build static site |
-| `zensical build --clean` | Build with cache cleaning |
-| `zensical build -f path/to/config` | Use specific config file |
+- **`zensical-authoring`** owns the Markdown on the pages: which construct needs which extension, and its traps.
+- **`writing-prose`** owns how the text reads.

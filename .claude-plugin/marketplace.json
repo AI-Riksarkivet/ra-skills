@@ -114,13 +114,13 @@
       "name": "zensical-setup",
       "source": "./skills/zensical-setup",
       "skills": "./",
-      "description": "Set up and configure Zensical (zensical.toml): palette, nav, theme features, mkdocstrings, GitHub Pages deploy."
+      "description": "Zensical sites — `zensical.toml`, navigation, plugins, look and publishing. Use when starting a docs site, adding, moving or renaming its pages, changing its look or templates, adding API docs, tags, a blog, versions or an `llms.txt`, publishing to GitHub or GitLab Pages, checking docs in CI, or taking a site over from MkDocs. NOT for what stands on a page (use `zensical-authoring`)."
     },
     {
       "name": "zensical-authoring",
       "source": "./skills/zensical-authoring",
       "skills": "./",
-      "description": "Author Zensical docs: admonitions, superfences/mermaid, tabbed blocks, tasklists, grids, icons, front matter."
+      "description": "Zensical Markdown — which constructs are switched on, what each one needs, and the mistakes the build does not report. Use when writing or editing a page of a Zensical site (a repo with a `zensical.toml`), when Markdown that looks right on GitHub comes out wrong on the site, or when a page needs boxes, tabs, annotated code, a file shown from the repo, diagrams, formulas, cards or a glossary. NOT for navigation, settings, look or publishing (use `zensical-setup`), nor for how the text reads (use `writing-prose`)."
     }
   ]
 }
