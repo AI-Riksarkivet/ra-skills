@@ -1,5 +1,5 @@
 {
-  "system": "rask GitOps Deploy · Argo CD",
+  "system": "RA GitOps Deploy · Argo CD",
   "audience": "Engineers onboarding to the deployment + release process",
   "language": "en",
   "modes": ["staging", "prod"],
@@ -13,7 +13,7 @@
       "position": "left: 2%; top: 42%",
       "label": { "default": "Git Repo" },
       "tech":  { "default": "app + GitOps manifests · monorepo" },
-      "port":  { "default": "git.rask.internal" }
+      "port":  { "default": "git.ra.internal" }
     },
     {
       "id": "ci", "role": "seed",
@@ -27,21 +27,21 @@
       "position": "left: 42%; top: 14%",
       "label": { "default": "Container Registry" },
       "tech":  { "default": "OCI images · signed (cosign)" },
-      "port":  { "default": "registry.rask.internal" }
+      "port":  { "default": "registry.ra.internal" }
     },
     {
       "id": "argocd", "role": "orch",
       "position": "left: 42%; top: 70%",
       "label": { "staging": "Argo CD (staging)", "prod": "Argo CD (prod)" },
       "tech":  { "staging": "GitOps · auto-sync", "prod": "GitOps · manual gate · self-heal" },
-      "port":  { "default": "argocd.rask.internal" }
+      "port":  { "default": "argocd.ra.internal" }
     },
     {
       "id": "cluster", "role": "compute",
       "position": "left: 66%; top: 42%",
       "label": { "staging": "K8s · staging ns", "prod": "K8s · prod ns" },
       "tech":  { "staging": "on-prem · 3 nodes", "prod": "on-prem · 12 nodes · HA" },
-      "port":  { "staging": "staging.rask.internal", "prod": "rask.internal" }
+      "port":  { "staging": "staging.ra.internal", "prod": "ra.internal" }
     },
     {
       "id": "services", "role": "orch",
@@ -55,7 +55,7 @@
       "position": "left: 86%; top: 70%",
       "label": { "staging": "Postgres (staging)", "prod": "Postgres HA (prod)" },
       "tech":  { "staging": "Postgres 16 · single", "prod": "Postgres 16 · Multi-replica" },
-      "port":  { "default": "pg.rask.internal · :5432" }
+      "port":  { "default": "pg.ra.internal · :5432" }
     }
   ],
   "flows": [

@@ -46,14 +46,14 @@ Re-run `opentelemetry-bootstrap -a install` whenever you add a new library that 
 The SDK is activated by running your application under the `opentelemetry-instrument` launcher:
 
 ```bash
-opentelemetry-instrument python -m rask.api
+opentelemetry-instrument python -m orders.api
 ```
 
 Framework-specific launchers:
 
 ```bash
 opentelemetry-instrument fastapi dev               # FastAPI dev server
-opentelemetry-instrument uvicorn rask.api:app      # uvicorn directly
+opentelemetry-instrument uvicorn orders.api:app    # uvicorn directly
 opentelemetry-instrument python manage.py runserver  # Django
 ```
 
@@ -308,7 +308,7 @@ The SDK is fine; the Collector isn't reachable.
 
 ```bash
 export OTEL_LOG_LEVEL=debug
-opentelemetry-instrument python -m rask.api
+opentelemetry-instrument python -m orders.api
 ```
 
 Reveals exporter activity, span creation, and configuration issues.

@@ -1,4 +1,4 @@
-# Static bundle + nginx (rask)
+# Static bundle + nginx
 
 Patterns for static-asset frontends (SvelteKit adapter-static, Vite, etc.) served by nginx-unprivileged.
 
@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 
 ## Build context is repo root
 
-Bun workspaces require the root `package.json`, the root `bun.lock`, and each workspace member's `package.json` before the install step can resolve the dependency graph. The rask workspace has two members:
+Bun workspaces require the root `package.json`, the root `bun.lock`, and each workspace member's `package.json` before the install step can resolve the dependency graph. The workspace in this example has two members:
 
 - `components/apps/frontend/package.json`
 - `packages/component-lib/package.json`
@@ -175,4 +175,4 @@ Serving the SvelteKit bundle from the viewer (FastAPI) would couple the two depl
 - A viewer API change (new endpoint, dependency upgrade) does not invalidate client-side asset caches or force a frontend redeploy.
 - The nginx performance arguments from section 1 apply: static file serving belongs in a purpose-built server, not an async Python framework.
 
-The split maps cleanly to rask's repo structure — `components/apps/frontend/` and the viewer live in different directories and have independent `package.json` / `pyproject.toml` manifests.
+The split maps cleanly to a repo where `components/apps/frontend/` and the viewer live in different directories and have independent `package.json` / `pyproject.toml` manifests.

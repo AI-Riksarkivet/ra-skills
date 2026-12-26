@@ -13,7 +13,7 @@ How to pick the right attribute name and put it at the right level. Vendor-neutr
 ## Core principles
 
 1. **Registry first.** Search the [Attribute Registry](https://opentelemetry.io/docs/specs/semconv/registry/attributes/) before inventing. Use the registered name even if it isn't what you'd choose — it's what every tool, dashboard, and library expects.
-2. **Custom attributes must be namespaced.** A bare `order_priority` is invalid. Use reverse-DNS for the project: `com.rask.order.priority`. Custom attributes fragment querying and break tooling — only create them for truly project-specific concepts.
+2. **Custom attributes must be namespaced.** A bare `order_priority` is invalid. Use reverse-DNS for the project: `com.example.order.priority`. Custom attributes fragment querying and break tooling — only create them for truly project-specific concepts.
 3. **Low cardinality in metric attributes and span names. High cardinality OK in span attributes.** IDs, paths with parameters, free-text — these belong on spans/logs, never on metric labels.
 4. **Right level, every time.** Resource attributes describe the producer; span attributes describe a single operation. Never duplicate.
 5. **Consistent placement.** Once an attribute lives at a given level, keep it there everywhere. Switching levels across services breaks cross-service queries.

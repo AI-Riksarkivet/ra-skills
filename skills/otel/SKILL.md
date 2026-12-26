@@ -24,7 +24,7 @@ Layered above `python-infrastructure` → `references/observability.md`, which p
 2. **Three signals, one SDK.** Traces, metrics, and logs all go out via OTLP. Don't add `structlog` or a Prometheus client — the OTel Python SDK's stdlib-`logging` handler and metrics API cover both.
 3. **Sample in the Collector, not the SDK.** Use the default `AlwaysOn` sampler in the SDK. Tail/head sampling lives in the Collector where the outcome of a request is known.
 4. **Cardinality is the cost driver.** Metric attribute values must be bounded. `http.route` not `url.path`; `user.tier` not `user.id`. Per-request identifiers go on spans and logs, not metrics.
-5. **Semconv names first, custom names last.** Search the [Attribute Registry](https://opentelemetry.io/docs/specs/semconv/registry/attributes/) before inventing. Custom attributes use a reverse-DNS namespace (`com.rask.order.priority`).
+5. **Semconv names first, custom names last.** Search the [Attribute Registry](https://opentelemetry.io/docs/specs/semconv/registry/attributes/) before inventing. Custom attributes use a reverse-DNS namespace (`com.example.order.priority`).
 6. **Set status `ERROR` only on final failure.** Retried-then-succeeded operations stay `UNSET`. Every `ERROR` carries a status message with the error class.
 7. **Resource attributes identify the producer.** `service.name`, `service.version`, `deployment.environment.name`. Set via env (`OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`), never per-span.
 
@@ -34,13 +34,13 @@ Layered above `python-infrastructure` → `references/observability.md`, which p
 uv add opentelemetry-distro opentelemetry-exporter-otlp
 opentelemetry-bootstrap -a install
 
-export OTEL_SERVICE_NAME="rask-api"
+export OTEL_SERVICE_NAME="orders-api"
 export OTEL_RESOURCE_ATTRIBUTES="service.version=1.2.3,deployment.environment.name=production"
 export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4317"
 export OTEL_METRICS_EXPORTER="otlp"  # traces & logs default to otlp; metrics doesn't
 export OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED="true"
 
-opentelemetry-instrument python -m rask.api
+opentelemetry-instrument python -m orders.api
 ```
 
 For development without a Collector, swap exporters to the console:

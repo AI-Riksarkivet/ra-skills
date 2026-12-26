@@ -1,5 +1,5 @@
 {
-  "system": "rask HTR Pipeline · Ingest + Serving",
+  "system": "RA HTR Pipeline · Ingest + Serving",
   "audience": "Engineers onboarding to the HTR document-processing platform",
   "language": "en",
   "modes": ["dev", "prod"],
@@ -13,35 +13,35 @@
       "position": "left: 2%; top: 42%",
       "label": { "default": "SvelteKit Upload" },
       "tech":  { "default": "SvelteKit · drag-drop · multipart" },
-      "port":  { "dev": ":5173", "prod": "rask.internal" }
+      "port":  { "dev": ":5173", "prod": "ra.internal" }
     },
     {
       "id": "gateway", "role": "orch",
       "position": "left: 20%; top: 42%",
       "label": { "default": "FastAPI Gateway" },
       "tech":  { "default": "FastAPI · uvicorn · Keycloak OIDC" },
-      "port":  { "dev": ":8000", "prod": "api.rask.internal · :8000" }
+      "port":  { "dev": ":8000", "prod": "api.ra.internal · :8000" }
     },
     {
       "id": "argo", "role": "orch",
       "position": "left: 38%; top: 12%",
       "label": { "default": "Argo Workflows" },
       "tech":  { "default": "DAG controller · htr-ingest template" },
-      "port":  { "dev": "kind · :2746", "prod": "argo.rask.internal" }
+      "port":  { "dev": "kind · :2746", "prod": "argo.ra.internal" }
     },
     {
       "id": "nats", "role": "vector",
       "position": "left: 38%; top: 72%",
       "label": { "default": "NATS JetStream" },
       "tech":  { "default": "events · htr.page.* subjects · durable" },
-      "port":  { "dev": ":4222", "prod": "nats.rask.internal · :4222" }
+      "port":  { "dev": ":4222", "prod": "nats.ra.internal · :4222" }
     },
     {
       "id": "rayserve", "role": "compute",
       "position": "left: 56%; top: 42%",
       "label": { "default": "Ray Serve" },
       "tech":  { "dev": "Ray head · 1 replica/stage", "prod": "Ray autoscale · GPU worker pool" },
-      "port":  { "dev": ":8265 dash · :8000 serve", "prod": "ray-head.rask.internal" }
+      "port":  { "dev": ":8265 dash · :8000 serve", "prod": "ray-head.ra.internal" }
     },
     {
       "id": "stages", "role": "embed",
@@ -55,7 +55,7 @@
       "position": "left: 74%; top: 72%",
       "label": { "dev": "Redis + Postgres", "prod": "Redis + Postgres HA" },
       "tech":  { "dev": "Redis cache · Postgres 16 single", "prod": "Redis · Postgres 16 · Multi-replica" },
-      "port":  { "dev": ":6379 · :5432", "prod": "pg.rask.internal · :5432" }
+      "port":  { "dev": ":6379 · :5432", "prod": "pg.ra.internal · :5432" }
     },
     {
       "id": "artifacts", "role": "vector",
@@ -76,7 +76,7 @@
       "position": "left: 2%; top: 12%",
       "label": { "default": "OTel Collector" },
       "tech":  { "default": "OTLP · traces / metrics" },
-      "port":  { "dev": ":4317", "prod": "otel-collector.rask.internal · :4317" },
+      "port":  { "dev": ":4317", "prod": "otel-collector.ra.internal · :4317" },
       "modes": ["prod"]
     }
   ],

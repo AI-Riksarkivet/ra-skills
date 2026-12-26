@@ -1,5 +1,5 @@
 {
-  "system": "rask HTR Model · Forward Pass + Training Step",
+  "system": "RA HTR Model · Forward Pass + Training Step",
   "audience": "ML engineers working on the HTR model (TrOCR-style image-encoder → text-decoder)",
   "language": "en",
   "modes": ["train", "eval"],

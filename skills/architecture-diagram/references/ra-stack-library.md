@@ -1,6 +1,6 @@
 # RA Stack Library
 
-The RA-biased companion to `component-library.md` — copy-paste node snippets for the rask / Riksarkivet on-prem HTR platform (Ray, Argo, GitOps, Kubernetes, NATS, Dapr, HF Hub, the HTR pipeline). Same snippet structure as `component-library.md`: each entry is a `.node` div with a `data-role`, a `data-id`, an inline `left/top` position, a 14×14 Feather-style `.icon` SVG (`stroke="currentColor"`, so the glyph inherits the role color), then `.label` / `.tech` / `.port`, and a trailing `<span class="step-badge">·</span>`. Reach for these RA identities *first*; fall back to the generic snippets in `component-library.md` only when a service isn't RA-specific.
+The RA-biased companion to `component-library.md` — copy-paste node snippets for Riksarkivet's on-prem HTR stack (Ray, Argo, GitOps, Kubernetes, NATS, Dapr, HF Hub, the HTR pipeline). Same snippet structure as `component-library.md`: each entry is a `.node` div with a `data-role`, a `data-id`, an inline `left/top` position, a 14×14 Feather-style `.icon` SVG (`stroke="currentColor"`, so the glyph inherits the role color), then `.label` / `.tech` / `.port`, and a trailing `<span class="step-badge">·</span>`. Reach for these RA identities *first*; fall back to the generic snippets in `component-library.md` only when a service isn't RA-specific.
 
 **Roles** (six, no more) and their colors come straight from `SKILL.md`: `user` mint, `orch` sky, `compute` magenta, `embed` amber, `vector` violet, `seed` orange. Two datastores that differ (Redis + Postgres) both use `vector` and are told apart by icon/label — never a 7th color. Where a node changes between modes, mirror the mode-aware pattern in `component-library.md` (its Qdrant node uses `data-label-offline`/`-online`; substitute your own mode keys, e.g. `data-label-dev`/`-prod`), with matching `data-tech-*` / `data-port-*` on the relevant child div.
 
@@ -10,7 +10,7 @@ The RA-biased companion to `component-library.md` — copy-paste node snippets f
 
 ## Distributed compute — Ray (role=compute)
 
-Ray is the rask compute backbone. Model it as three nodes: the **head** (cluster brain + dashboard + GCS), the **worker pool** (the actual actors/tasks, scales out), and **Ray Serve** (the online inference deployment graph). All three are `compute` (magenta) — distinguish by icon and label.
+Ray is the compute backbone. Model it as three nodes: the **head** (cluster brain + dashboard + GCS), the **worker pool** (the actual actors/tasks, scales out), and **Ray Serve** (the online inference deployment graph). All three are `compute` (magenta) — distinguish by icon and label.
 
 ### Ray head node
 
@@ -181,7 +181,7 @@ The cluster front door. Ingress/Traefik terminates TLS and routes; Keycloak hand
   </div>
   <div class="label">Keycloak</div>
   <div class="tech">OIDC · realm · JWT</div>
-  <div class="port">:8080 /realms/rask</div>
+  <div class="port">:8080 /realms/ra</div>
   <span class="step-badge">·</span>
 </div>
 ```
@@ -204,7 +204,7 @@ The cluster front door. Ingress/Traefik terminates TLS and routes; Keycloak hand
 
 ## Frontend — SvelteKit, turborepo, micro-frontends (role=user)
 
-All three are `user` (mint). Model the micro-frontend composition seam explicitly — *events up, props down, shared bus, URL-as-state* — and namespace remotes by team (`@rask/web`, `@rask/viewer`). Wrap the host + its remotes in a micro-frontend-zone boundary (static mode) to show the seam.
+All three are `user` (mint). Model the micro-frontend composition seam explicitly — *events up, props down, shared bus, URL-as-state* — and namespace remotes by team (`@ra/web`, `@ra/viewer`). Wrap the host + its remotes in a micro-frontend-zone boundary (static mode) to show the seam.
 
 ### SvelteKit app
 
@@ -228,7 +228,7 @@ All three are `user` (mint). Model the micro-frontend composition seam explicitl
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
   </div>
   <div class="label">MF Host (shell)</div>
-  <div class="tech">@rask/web · turborepo · shared bus</div>
+  <div class="tech">@ra/web · turborepo · shared bus</div>
   <div class="port">URL-as-state · props↓</div>
   <span class="step-badge">·</span>
 </div>
@@ -242,7 +242,7 @@ All three are `user` (mint). Model the micro-frontend composition seam explicitl
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
   </div>
   <div class="label">MF Remote (viewer)</div>
-  <div class="tech">@rask/viewer · lazy zone</div>
+  <div class="tech">@ra/viewer · lazy zone</div>
   <div class="port">events↑ · remoteEntry.js</div>
   <span class="step-badge">·</span>
 </div>
@@ -410,7 +410,7 @@ The heart of the platform: scanned page → segmentation → transcription → p
 
 **Scope.** This lens is for *high-level* model / training-pipeline diagrams — draw the forward pass or the training loop as a flow where each step is a block, tensor shapes ride along as side-panel payloads, and train/eval are modes. It is **not** a per-layer neural-net graph: for computational graphs / tensor-shape stacks use [torchview](https://github.com/mert-kurttutan/torchview), Netron (on an exported ONNX), `torchinfo.summary()`, or [PlotNeuralNet](https://github.com/HarisIqbal88/PlotNeuralNet).
 
-Framed around the rask HTR model — a TrOCR-style image-encoder → text-decoder (equivalently a segmentation backbone + transcription head). The DataLoader feeds the model, the model's blocks are `embed` (amber), the loss is `compute`, the backward/optimizer step and DataLoader are `seed` (one-shot per step), and the checkpoint store is `vector`. The **model registry is the existing HF Hub node** (role=vector, above) — point checkpoints at it rather than drawing a new registry.
+Framed around an HTR model — a TrOCR-style image-encoder → text-decoder (equivalently a segmentation backbone + transcription head). The DataLoader feeds the model, the model's blocks are `embed` (amber), the loss is `compute`, the backward/optimizer step and DataLoader are `seed` (one-shot per step), and the checkpoint store is `vector`. The **model registry is the existing HF Hub node** (role=vector, above) — point checkpoints at it rather than drawing a new registry.
 
 ### DataLoader (role=seed)
 

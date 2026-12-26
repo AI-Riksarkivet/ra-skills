@@ -112,7 +112,7 @@ The outermost container. Big, faint amber fill, `rx="12"`, `stroke-dasharray="8,
 ```svg
 <rect x="160" y="40" width="820" height="620" rx="12"
       fill="rgba(251, 191, 36, 0.05)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8,4"/>
-<text x="172" y="58" fill="#fbbf24" font-size="10" font-weight="600">Kubernetes cluster · rask (prod)</text>
+<text x="172" y="58" fill="#fbbf24" font-size="10" font-weight="600">Kubernetes cluster · prod</text>
 ```
 
 Use one of these for "the cluster" or "the cloud region." Nest sparingly — a region containing a
@@ -136,23 +136,23 @@ underneath. Put the boxes it wraps slightly inset (`x+10`, `y+15`).
 
 Reuse a boundary rect (cyan stroke, to match the frontend palette) to draw the **composition seam**:
 one zone enclosing the host app and its remotes/zones, namespaced by team. This is how you show
-"`@rask/web` hosts `@rask/viewer` as a remote" without wires implying a network call.
+"`@ra/web` hosts `@ra/viewer` as a remote" without wires implying a network call.
 
 ```svg
 <!-- Micro-frontend zone: host + remotes, cyan to match Frontend -->
 <rect x="190" y="510" width="430" height="130" rx="8"
       fill="rgba(8, 51, 68, 0.15)" stroke="#22d3ee" stroke-width="1" stroke-dasharray="6,4"/>
-<text x="202" y="528" fill="#22d3ee" font-size="9" font-weight="600">micro-frontend zone · @rask</text>
+<text x="202" y="528" fill="#22d3ee" font-size="9" font-weight="600">micro-frontend zone · @ra</text>
 
 <!-- Host -->
 <rect x="200" y="540" width="190" height="90" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
 <text x="295" y="562" fill="white"   font-size="11" font-weight="600" text-anchor="middle">SvelteKit host</text>
-<text x="295" y="578" fill="#94a3b8" font-size="9"  text-anchor="middle">@rask/web · turbo app</text>
+<text x="295" y="578" fill="#94a3b8" font-size="9"  text-anchor="middle">@ra/web · turbo app</text>
 <text x="295" y="592" fill="#94a3b8" font-size="9"  text-anchor="middle">app.riksarkivet.se</text>
 
 <!-- Remote -->
 <rect x="410" y="540" width="190" height="90" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
-<text x="505" y="562" fill="white"   font-size="11" font-weight="600" text-anchor="middle">@rask/viewer</text>
+<text x="505" y="562" fill="white"   font-size="11" font-weight="600" text-anchor="middle">@ra/viewer</text>
 <text x="505" y="578" fill="#94a3b8" font-size="9"  text-anchor="middle">remote · zone</text>
 ```
 
@@ -287,7 +287,7 @@ is the design; add a fourth only if the grid stays balanced.
 **Footer** — one minimal metadata line under the cards:
 
 ```html
-<p class="footer">rask platform • Kubernetes cluster (prod) • generated 2026-06-25</p>
+<p class="footer">RA platform • Kubernetes cluster (prod) • generated 2026-06-25</p>
 ```
 
 ---

@@ -1,4 +1,4 @@
-# Python + uv in Docker (rask)
+# Python + uv in Docker
 
 Patterns that apply to every Python image in this repo. Loaded when authoring a Python dockerfile.
 
@@ -63,7 +63,7 @@ The two flags are not contradictory. `UV_COMPILE_BYTECODE=1` ensures installed p
 
 ## Workspace handling for `projects/<name>/`
 
-Rask's deployable projects live in `projects/<name>/pyproject.toml` and compose workspace members rather than containing code. During the step 1 `uv sync --frozen` call, uv needs to read every `pyproject.toml` in the workspace to construct the dependency graph, but the source files must not be present yet (they would bust the layer cache on every source change).
+This layout keeps deployable projects in `projects/<name>/pyproject.toml`, which compose workspace members rather than containing code. During the step 1 `uv sync --frozen` call, uv needs to read every `pyproject.toml` in the workspace to construct the dependency graph, but the source files must not be present yet (they would bust the layer cache on every source change).
 
 Bind-mount the following `pyproject.toml` files:
 - `pyproject.toml` (root workspace manifest)

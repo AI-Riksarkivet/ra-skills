@@ -1,11 +1,11 @@
 ---
 name: architecture-diagram
 version: 2.0.0
-description: "Build architecture diagrams for the rask / Riksarkivet platform as a single self-contained HTML file — two modes from one skill. (1) INTERACTIVE click-through diagrams: animated step-by-step data flows, mode toggles (dev/prod · local/cloud · v1/v2), a side panel with payloads, dark/light theme, drag-to-reposition — for workshops, design reviews, onboarding, and designing a new service's flows before building. (2) STATIC export-ready topology snapshots: polished boxes-and-arrows with cloud-region / Kubernetes-cluster / security-group / micro-frontend-zone boundary containers — for decks, docs, and reports. BOTH modes have built-in PNG / PDF / clipboard export. Biased to the RA stack: Ray, Argo Workflows, GitOps (Argo CD), Kubernetes, NATS JetStream, Dapr, Redis, FastAPI, SvelteKit, turborepo, micro-frontends, HF Hub, OpenTelemetry, the HTR pipeline. Use when asked to visualize, design, or document a system: architecture diagram, service map, data/ETL flow, RAG/agentic flow, microservices or micro-frontend topology, HTR pipeline, CI/CD or GitOps deploy, onboarding diagram. NOT for static inline diagrams that belong in a markdown file (use a Mermaid flowchart) or hand-built slides."
+description: "Build architecture diagrams for Riksarkivet's platforms as a single self-contained HTML file — two modes from one skill. (1) INTERACTIVE click-through diagrams: animated step-by-step data flows, mode toggles (dev/prod · local/cloud · v1/v2), a side panel with payloads, dark/light theme, drag-to-reposition — for workshops, design reviews, onboarding, and designing a new service's flows before building. (2) STATIC export-ready topology snapshots: polished boxes-and-arrows with cloud-region / Kubernetes-cluster / security-group / micro-frontend-zone boundary containers — for decks, docs, and reports. BOTH modes have built-in PNG / PDF / clipboard export. Biased to the RA stack: Ray, Argo Workflows, GitOps (Argo CD), Kubernetes, NATS JetStream, Dapr, Redis, FastAPI, SvelteKit, turborepo, micro-frontends, HF Hub, OpenTelemetry, the HTR pipeline. Use when asked to visualize, design, or document a system: architecture diagram, service map, data/ETL flow, RAG/agentic flow, microservices or micro-frontend topology, HTR pipeline, CI/CD or GitOps deploy, onboarding diagram. NOT for static inline diagrams that belong in a markdown file (use a Mermaid flowchart) or hand-built slides."
 license: MIT
 ---
 
-# Architecture Diagrams (rask)
+# Architecture Diagrams
 
 Build single-file, drop-in HTML pages that visualize how an RA system works. One skill, **two modes**:
 
@@ -81,7 +81,7 @@ Copy the chosen template into the working directory and edit **only** the marked
 
 ## RA stack bias
 
-This skill is tuned for the rask platform. Reach for these node identities and groupings first — full copy-paste snippets (roles, icons, ports, mode-aware fields) are in **`references/ra-stack-library.md`**:
+This skill is tuned for Riksarkivet's stack. Reach for these node identities and groupings first — full copy-paste snippets (roles, icons, ports, mode-aware fields) are in **`references/ra-stack-library.md`**:
 
 | Area | Nodes to model | Default role / color |
 |---|---|---|
@@ -97,7 +97,7 @@ This skill is tuned for the rask platform. Reach for these node identities and g
 | **Observability** | **OpenTelemetry** collector (OTLP), traces/metrics/logs | `orch`, drawn as a side concern |
 | **CI/CD** | **Dagger** pipelines, GitHub Actions, container build/publish | `seed` (orange) |
 
-**Cross-app communication (micro-frontends):** when drawing the frontend, model the composition seam explicitly — *events up, props down, shared bus, URL-as-state* — and namespace remotes by team (`@rask/web`, `@rask/viewer`). See the repo's `micro-frontends` and `turborepo` skills for the underlying patterns.
+**Cross-app communication (micro-frontends):** when drawing the frontend, model the composition seam explicitly — *events up, props down, shared bus, URL-as-state* — and namespace remotes by team (`@ra/web`, `@ra/viewer`). See the repo's `micro-frontends` and `turborepo` skills for the underlying patterns.
 
 **Modes that fit RA:** `dev`/`prod`, `local`/`cloud-run`, `docker`/`k8s`, `v1`/`v2`. A mode is only a mode if it swaps the *same* topology's labels/ports/payloads — if it changes which services exist or which protocols are used, it's a **second system**: build two diagrams.
 
@@ -175,7 +175,7 @@ Caveats to tell the user: clipboard needs a **user gesture + secure context** (h
 | `references/flow-design-patterns.md` | Planning a system from scratch: node placement, flow vs step, sequencing, mode design, visual states. |
 | `references/component-library.md` | Generic node snippets (Postgres, Kafka, S3, LLM, cron, …) when a service isn't RA-specific. |
 | `references/screenshot.js` | Spot-check layout with puppeteer before showing the user (optional). |
-| `examples/*.json` | Planning specs you translate into the template — RA ones (`rask-*`, `ra-*`) plus generic flows (auth, event-driven, CI/CD). Outlines, **not** drop-in code. |
+| `examples/*.json` | Planning specs you translate into the template — RA ones (`ra-*`) plus generic flows (auth, event-driven, CI/CD). Outlines, **not** drop-in code. |
 
 ---
 

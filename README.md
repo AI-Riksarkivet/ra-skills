@@ -1,9 +1,9 @@
 # ra-skills
 
-Agent Skills for the **Riksarkivet** (Swedish National Archives) **rask** HTR platform.
+Agent Skills shared by the code repositories of **Riksarkivet** (the Swedish National Archives).
 
 `ra-skills` is the single source of truth for the Claude Code / agent skills shared across
-Riksarkivet's repos (`rask`, `ra-hcp`, `lance-audio`, …). It exists to stop skills from
+Riksarkivet's repos (`sjobod`, `ra-hcp`, `lance-audio`, …). It exists to stop skills from
 **drifting** — before this repo, each project vendored its own copy of `writing-python`,
 `dagger`, `fastapi`, … under `.claude/skills/`, and the copies silently diverged. Now every
 repo consumes the skills from here, so there is one canonical version of each.
@@ -139,8 +139,8 @@ ra-skills holds **only shared, reusable skills** (language + toolchain): `writin
 `writing-typescript`, `fastapi`, `testing-python`, `python-infrastructure`, `otel`, `dagger`,
 `dockerfile`, `cineca-hpc`, `turborepo`, `shadcn-svelte`, `micro-frontends`, `playwright-cli`, `architecture-diagram`, `gsap`, `svelte-flow`, `zensical-setup`, `zensical-authoring`.
 
-**Project-specific skills live with their project, not here** — e.g. rask's `rask-*`
-architecture/pipeline/orchestrator skills are vendored in the rask repo's `.claude/skills/`, and
+**Project-specific skills live with their project, not here** — e.g. Sjöbod's `sjobod-*`
+skills (its architecture, catalog, chart and console) are vendored in that repo's `.claude/skills/`, and
 ra-hcp's `hcp-*` skills in ra-hcp. They evolve alongside that repo's code, so they don't belong in
 the shared marketplace.
 
@@ -148,7 +148,7 @@ the shared marketplace.
 <!-- BEGIN_SKILLS_TABLE -->
 | Name | Description | Documentation |
 |------|-------------|---------------|
-| `architecture-diagram` | Architecture diagrams for the rask platform as a single self-contained HTML file — interactive click-through flows (animated steps, mode toggles, side panel, drag) OR static export-ready topology snapshots with cloud/cluster/security-group/zone boundaries; both with built-in PNG/PDF/clipboard export. Biased to the RA stack: Ray, Argo Workflows, GitOps, Kubernetes, NATS JetStream, Dapr, Redis, FastAPI, SvelteKit, turborepo, micro-frontends, HF Hub, OpenTelemetry, the HTR pipeline. | [SKILL.md](skills/architecture-diagram/SKILL.md) |
+| `architecture-diagram` | Architecture diagrams for Riksarkivet's platforms as a single self-contained HTML file — interactive click-through flows (animated steps, mode toggles, side panel, drag) OR static export-ready topology snapshots with cloud/cluster/security-group/zone boundaries; both with built-in PNG/PDF/clipboard export. Biased to the RA stack: Ray, Argo Workflows, GitOps, Kubernetes, NATS JetStream, Dapr, Redis, FastAPI, SvelteKit, turborepo, micro-frontends, HF Hub, OpenTelemetry, the HTR pipeline. | [SKILL.md](skills/architecture-diagram/SKILL.md) |
 | `cineca-hpc` | CINECA HPC clusters (Leonardo, Marconi, Galileo100, Pitagora) — 2FA login with Smallstep SSH certificates, Slurm jobs on the Leonardo Booster GPUs, modules and containers, filesystems, budget. Use when the user mentions CINECA or Leonardo, step ssh login, sbatch/srun/squeue on these clusters, saldo, or an HPC login/2FA problem. | [SKILL.md](skills/cineca-hpc/SKILL.md) |
 | `dagger` | Write Dagger modules and functions in Go — CI/CD pipelines and container builds as typed, composable code that runs identically locally and in CI. Use when the user mentions dagger (module, shell, Daggerverse, dagger.json, Dagger Cloud) or code uses dag.* types (dag.Container, dag.Directory); wants to replace shell scripts or YAML CI configs with Go pipeline code; is building or publishing container images in a build-test-push pipeline (Docker registry, PyPI); or needs pipeline supply-chain security — Trivy vulnerability scans, SBOM generation, provenance attestation, cosign signing. | [SKILL.md](skills/dagger/SKILL.md) |
 | `dockerfile` | Production dockerfiles — multi-stage discipline, BuildKit cache mounts, hadolint, the .docker build-context contract. | [SKILL.md](skills/dockerfile/SKILL.md) |
@@ -186,11 +186,11 @@ this repo fixes.
 | Marketplace | Source repo | Plugins we enable | Notes |
 |---|---|---|---|
 | `claude-code-toolkit` | `spences10/claude-code-toolkit` | `toolkit-skills`, `mcp-essentials`, `analytics` | skill activation hook, MCP setup, usage analytics |
-| `astral-sh` | `astral-sh/claude-code-plugins` | `astral` | `ruff` / `ty` / `uv` skills — matches rask's Python toolchain |
+| `astral-sh` | `astral-sh/claude-code-plugins` | `astral` | `ruff` / `ty` / `uv` skills — matches our Python toolchain |
 | `svelte-skills-kit` | `spences10/svelte-skills-kit` | `svelte-skills` | runes, SvelteKit data flow, components, deployment |
-| `huggingface-skills` | `huggingface/skills` | `hf-cli`, `huggingface-trackio` | rask pushes models/datasets to the HF Hub |
+| `huggingface-skills` | `huggingface/skills` | `hf-cli`, `huggingface-trackio` | for a repo that pushes models or datasets to the HF Hub |
 | `claude-plugins-official` | `anthropics/claude-plugins-official` | `redis-development` | Redis skill (the `redis-development` plugin lives here, **not** a separate `redis` marketplace) |
-| `diagrid-labs` | `diagrid-labs/dapr-skills` | `dapr-skills` | Dapr Workflow skills — prereq checks, workflow scaffolding (Go/Python/.NET/Aspire, from BPMN/diagram), and review passes (determinism, activity idempotency, management API); matches rask's Dapr workflow usage |
+| `diagrid-labs` | `diagrid-labs/dapr-skills` | `dapr-skills` | Dapr Workflow skills — prereq checks, workflow scaffolding (Go/Python/.NET/Aspire, from BPMN/diagram), and review passes (determinism, activity idempotency, management API); for a repo that runs Dapr workflows |
 
 ### 3. MCP servers — **registered separately** (not plugins)
 
@@ -220,12 +220,12 @@ table just records the team's evaluation so the decision isn't re-litigated.
 
 | Skill | Source (MIT) | Verdict |
 |---|---|---|
-| **ponytail** | [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) | **Optional — trial it per-developer.** A YAGNI / "don't over-build" overlay with a credible *agentic* benchmark (−54% LOC, −20% cost, 100% safe on a real FastAPI+React repo). Watch for friction with rask's deliberately-explicit `writing-python` / observability conventions. Try: `/plugin marketplace add DietrichGebert/ponytail` → `/plugin install ponytail@ponytail`. Do **not** make it a default. |
+| **ponytail** | [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) | **Optional — trial it per-developer.** A YAGNI / "don't over-build" overlay with a credible *agentic* benchmark (−54% LOC, −20% cost, 100% safe on a real FastAPI+React repo). Watch for friction with our deliberately explicit `writing-python` / observability conventions. Try: `/plugin marketplace add DietrichGebert/ponytail` → `/plugin install ponytail@ponytail`. Do **not** make it a default. |
 | **caveman** | [`juliusbrussee/caveman`](https://github.com/juliusbrussee/caveman) | **Evaluated, not adopted.** Compresses *output prose* only; ponytail's agentic benchmark shows caveman *raised* tokens/cost/time (+7% / +3% / +2%) in real agent loops, and terse "caveman" replies hurt review/handoff clarity. Personal user-scope novelty at most. |
 
 ### Dropped during unification (do **not** re-add)
 
-`deno-skills@denoland-skills` (rask is Bun-only), the `svelte@svelte` plugin
+`deno-skills@denoland-skills` (our repos are Bun-only), the `svelte@svelte` plugin
 (`sveltejs/ai-tools` — superseded by the Svelte MCP + `svelte-skills`), and
 `svelte-flow@linehaulai-claude-marketplace` (aspirational, never installed). These were dangling
 `enabledPlugins` entries whose marketplaces were never installed.

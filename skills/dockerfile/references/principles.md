@@ -1,4 +1,4 @@
-# Dockerfile principles (rask)
+# Dockerfile principles
 
 Universal patterns that apply to every dockerfile in this repo. Loaded for any dockerfile change.
 
@@ -196,7 +196,7 @@ ARG VERSION
 LABEL org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.version="${VERSION}" \
-      org.opencontainers.image.source="https://github.com/AI-Riksarkivet/rask" \
+      org.opencontainers.image.source="https://github.com/AI-Riksarkivet/my-project" \
       org.opencontainers.image.title="<image-name>" \
       org.opencontainers.image.description="<one-line description>"
 ```
@@ -276,7 +276,7 @@ docker buildx build --secret id=hf_token,src=$HOME/.cache/huggingface/token ...
 
 The secret file at `src=` is read from the host at build time and is never written to the image filesystem or build cache.
 
-Pair `--provenance=mode=max` with `--sbom=true` in CI so the attestation carries a software bill of materials alongside the build provenance; the two flags together are the SLSA-attestation-quality contract for rask images.
+Pair `--provenance=mode=max` with `--sbom=true` in CI so the attestation carries a software bill of materials alongside the build provenance; the two flags together are the SLSA-attestation-quality contract for our images.
 
 ## BuildKit cache export for CI
 
@@ -292,8 +292,8 @@ For other CI environments or registries:
 
 ```bash
 docker buildx build \
-  --cache-to=type=registry,ref=ghcr.io/ai-riksarkivet/rask:cache,mode=max \
-  --cache-from=type=registry,ref=ghcr.io/ai-riksarkivet/rask:cache \
+  --cache-to=type=registry,ref=ghcr.io/ai-riksarkivet/my-project:cache,mode=max \
+  --cache-from=type=registry,ref=ghcr.io/ai-riksarkivet/my-project:cache \
   ...
 ```
 

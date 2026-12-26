@@ -19,14 +19,14 @@ Every service sets these on `Resource.create({...})` at startup:
 
 | Key                           | Value                                            | Source                   |
 | ----------------------------- | ------------------------------------------------ | ------------------------ |
-| `service.name`                | The service name, e.g. `rask-api`, `rask-worker` | env: `OTEL_SERVICE_NAME` |
+| `service.name`                | The service name, e.g. `orders-api`, `orders-worker` | env: `OTEL_SERVICE_NAME` |
 | `service.version`             | App version                                      | env: `SERVICE_VERSION`   |
 | `deployment.environment.name` | `local` / `staging` / `production`               | env: `ENVIRONMENT`       |
 
 Set via env or in code:
 
 ```bash
-export OTEL_SERVICE_NAME="rask-api"
+export OTEL_SERVICE_NAME="orders-api"
 export OTEL_RESOURCE_ATTRIBUTES="service.version=1.2.3,deployment.environment.name=production"
 export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4317"
 export OTEL_TRACES_EXPORTER="otlp"

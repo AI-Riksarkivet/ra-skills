@@ -1,6 +1,6 @@
-# GPU + CUDA + Ray + PyTorch (rask)
+# GPU + CUDA + Ray + PyTorch
 
-Patterns specific to images that need a GPU at runtime. rask's runner is the only such image.
+Patterns specific to images that need a GPU at runtime. A model runner is the usual one.
 Base: `nvidia/cuda:12.4.0-runtime-ubuntu22.04`.
 
 ## CUDA variant matrix: `-base` / `-runtime` / `-devel`
@@ -18,7 +18,7 @@ production adds ~800 MB of compiler noise to the image for zero benefit and a wi
 
 ## uv-managed Python on the CUDA Ubuntu base
 
-The CUDA base is Ubuntu 22.04. Ubuntu's packaged CPython lags the version used in the rest of rask (3.13)
+The CUDA base is Ubuntu 22.04. Ubuntu's packaged CPython lags the version used in the rest of the project (3.13)
 and the `deadsnakes/ppa` approach introduces apt churn and version skew risk. Instead, install uv and let it
 manage a hermetic Python:
 
@@ -58,14 +58,14 @@ workers. No `python3-dev`, no `build-essential`, no compilers belong in the fina
 
 ## Model-weight strategy
 
-The prescribed default for rask is **runtime-download**: models are fetched on first warm-up to
+The prescribed default is **runtime-download**: models are fetched on first warm-up to
 `$HF_HOME=/cache/hf` backed by a persistent local volume. Three options exist:
 
 | Strategy | How it works | When to use | Trade-offs |
 |---|---|---|---|
 | **Runtime-download** (default) | `HF_HUB_DOWNLOAD` at startup writes to `$HF_HOME` on a persistent volume | Any deploy target with a durable local volume | First-start latency; needs network; needs volume |
 | **Bake at build** | `RUN python -m runner.fetch_models` during `docker build` | Deploy target with no persistent volume (e.g., read-only rootfs, ephemeral nodes) | Very large image layers; re-download on every rebuild; not suitable for gated models without a build secret |
-| **Sidecar init container** | K8s init container pulls weights to a shared emptyDir before the runner pod starts | Multi-replica K8s deploys needing fast rollouts | K8s-specific; adds manifest complexity; out of scope for rask today |
+| **Sidecar init container** | K8s init container pulls weights to a shared emptyDir before the runner pod starts | Multi-replica K8s deploys needing fast rollouts | K8s-specific; adds manifest complexity; out of scope today |
 
 Bake-at-build is a valid fallback but creates layers that are expensive to rebuild and cache-bust on every
 model version bump. Prefer runtime-download unless the deploy environment genuinely cannot provide a
@@ -153,7 +153,7 @@ Build invocation:
 docker buildx build \
   --secret id=hf_token,src=$HOME/.cache/huggingface/token \
   -f runner.dockerfile \
-  -t rask/runner:latest .
+  -t my-project/runner:latest .
 ```
 
 The secret is never written to the image filesystem and does not appear in any layer digest or `docker inspect`
@@ -198,7 +198,7 @@ ENV PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 **Caveat:** `expandable_segments` conflicts with NCCL's VMM-based collective memory allocator in multi-GPU
 all-reduce operations (pytorch/pytorch#165419). Setting it on a multi-GPU NCCL workload can cause collective
-communication hangs. This is safe for rask because Ray Serve replicas are single-GPU per `pipeline.py`
+communication hangs. This is safe where Ray Serve replicas are single-GPU, as in `pipeline.py`
 (3 replicas × 0.99 GPU on a 3-GPU node). Document this caveat for anyone considering a move to multi-GPU
 NCCL tensor parallelism — they must remove this ENV variable before doing so.
 
