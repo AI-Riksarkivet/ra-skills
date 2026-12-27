@@ -73,8 +73,8 @@ Two ways to wire ra-skills into a consuming repo:
 ```
 
 **Install several / all at once:** there is **no single "install everything" command** — `install`
-takes one plugin. Repeat it, or loop from your shell (CLI form). Usually you want a *subset*, not all
-16 (the team-wide config below is the cleaner way to pin an agreed set):
+takes one plugin. Repeat it, or loop from your shell (CLI form). Usually you want a *subset*, not all of
+them (the team-wide config below is the cleaner way to pin an agreed set):
 
 ```bash
 for p in writing-python writing-typescript fastapi testing-python python-infrastructure otel \
@@ -177,7 +177,7 @@ the shared marketplace.
 
 ### 1. RA-owned skills — **vendored here** (this repo)
 
-The 18 skills above. Repos consume them as a marketplace (`/plugin install <name>@ra-skills`),
+The skills above. Repos consume them as a marketplace (`/plugin install <name>@ra-skills`),
 **not** by copying into `.claude/skills/` — that copy-vendoring is exactly what caused the drift
 this repo fixes.
 
@@ -185,12 +185,15 @@ this repo fixes.
 
 | Marketplace | Source repo | Plugins we enable | Notes |
 |---|---|---|---|
+| `addy-agent-skills` | `addyosmani/agent-skills` | `agent-skills` | how work moves from an idea to a release: spec, plan, build, test, review, ship, and a skill for each kind of work in between (debugging, security, performance, accessibility, API design). Written for any project, so each repo says where its own rules win: Sjöbod's and the workbench's `docs/agents/workflow.md` |
 | `claude-code-toolkit` | `spences10/claude-code-toolkit` | `toolkit-skills`, `mcp-essentials`, `analytics` | skill activation hook, MCP setup, usage analytics |
 | `astral-sh` | `astral-sh/claude-code-plugins` | `astral` | `ruff` / `ty` / `uv` skills — matches our Python toolchain |
 | `svelte-skills-kit` | `spences10/svelte-skills-kit` | `svelte-skills` | runes, SvelteKit data flow, components, deployment |
 | `huggingface-skills` | `huggingface/skills` | `hf-cli`, `huggingface-trackio` | for a repo that pushes models or datasets to the HF Hub |
 | `claude-plugins-official` | `anthropics/claude-plugins-official` | `redis-development` | Redis skill (the `redis-development` plugin lives here, **not** a separate `redis` marketplace) |
 | `diagrid-labs` | `diagrid-labs/dapr-skills` | `dapr-skills` | Dapr Workflow skills — prereq checks, workflow scaffolding (Go/Python/.NET/Aspire, from BPMN/diagram), and review passes (determinism, activity idempotency, management API); for a repo that runs Dapr workflows |
+| `postgres-skills` | `microsoft/postgres-skills` | `postgres-skills` | `postgresql-best-practices` before a table, a migration, an index, a lock or a pool is changed; for a repo with a Postgres database of its own |
+| `samber` | `samber/cc` | `cc-skills-golang` | Go: style, naming, errors, concurrency, tests, `golangci-lint`; for a repo with Go code |
 
 ### 3. MCP servers — **registered separately** (not plugins)
 
@@ -210,7 +213,6 @@ drift (the same reason §1 vendors only RA-owned skills). Run them at bootstrap 
 |---|---|---|---|
 | `gradio` | `gradio-app/gradio` (official) | `uvx --with "huggingface_hub>=1.4.0" gradio skills add --claude --global` | Gradio core API + examples for ML demos / HF Spaces. Lands in `~/.agents/skills/gradio/`, symlinked into `~/.claude/skills/gradio/`; re-run with `--force` to update. Gradio is a **Python** CLI → run via **uv/uvx**, not bunx. |
 | `pytorch` (set) | `meta-pytorch/skills` (official) | `bunx skills add meta-pytorch/skills` | PyTorch-dev skills — debugging `torch.compile` (graph breaks, guard/recompile failures), authoring operators, profiling, and issue triage. Installs the **whole `meta-pytorch/skills` set** via the agentskills `skills` CLI; re-run to refresh. JS/npm CLI → run via **bunx**, **not `npx`** (Bun-only toolchain — contrast Gradio above, which is Python/uvx). BSD-3-Clause. Relevant only for repos doing PyTorch / model-training work; add the install line to those repos' `make claude-bootstrap`. |
-| `mattpocock/skills` (pick per skill) | [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT) | `bunx skills@latest add mattpocock/skills` (per-skill picker) | Matt Pocock's process/workflow skill suite. **Not a marketplace** (single plugin, no `marketplace.json`), so there is no by-reference install — the agentskills `skills` CLI **copies** the picked skills into user scope; re-run to refresh. Recommended picks (2026-07 audit): [`writing-great-skills`](https://github.com/mattpocock/skills/tree/main/skills/productivity/writing-great-skills) — **our skill-authoring standard**, see [Contributing](#contributing) — plus per-developer trials of the standalone skills `diagnosing-bugs`, `tdd`, `grilling`, `prototype`, `handoff`, `codebase-design`, `resolving-merge-conflicts`. **Skip the interlocking glue** (`ask-matt`, `implement`, `to-issues`/`to-prd`, `grill-with-docs`, `setup-matt-pocock-skills`, `triage`) — each pulls his whole ecosystem plus repo conventions (`CONTEXT.md`, `docs/adr/`, issue-tracker labels) we don't run. |
 
 ### 5. Optional behavior overlays — **evaluated, not RA-owned**
 
@@ -235,13 +237,11 @@ table just records the team's evaluation so the decision isn't re-litigated.
 Hand-edit **only** `SKILL.md` files, `references/`, and `.claude-plugin/{marketplace.json,plugin.json}`.
 Everything else is generated.
 
-### Authoring standard: `writing-great-skills`
+### Authoring standard
 
-Skills here are written and audited against Matt Pocock's
-[`writing-great-skills`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-great-skills/SKILL.md)
-(MIT) and its [`GLOSSARY.md`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-great-skills/GLOSSARY.md) —
-read both before adding or reworking a skill (install locally via the `mattpocock/skills` row in
-[§4](#4-vendor-cli-skills--self-installing-run-once-per-machine-self-updating)). The rules that bite most in this marketplace:
+Read Addy Osmani's [guide to a skill's anatomy](https://github.com/addyosmani/agent-skills/blob/main/docs/skill-anatomy.md)
+(MIT) before adding or reworking a skill: what a `SKILL.md` holds, what goes into a supporting file, and how one skill
+names another. Its list of sections is a recommendation. These four rules are ours, and where the guide differs they win:
 
 - **The `description` is permanent context load** — it sits in the agent's window *every turn* of
   every consuming session. Front-load the skill's trigger word, one trigger per genuinely distinct
@@ -318,7 +318,7 @@ the description already did the trigger work.
   boundary section should agree).
 ```
 
-Review your draft against the [authoring standard](#authoring-standard-writing-great-skills)
+Review your draft against the [authoring standard](#authoring-standard)
 before opening the PR — especially: no rule stated in two places, no reference file unreachable
 from the routing table, and no `Summary`/`Contents` sections inside references.
 
