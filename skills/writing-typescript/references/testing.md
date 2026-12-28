@@ -210,16 +210,12 @@ Run your own code and cheap collaborators for real; double only what you do not 
 ### Function mocks
 
 ```typescript
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect } from 'vitest';
 
-const mockFetch = vi.fn();
+const mockFetch = vi.fn(); // Vitest clears its calls before each test
 vi.stubGlobal('fetch', mockFetch);
 
 describe('getUser', () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-	});
-
 	it('calls fetch with the right URL', async () => {
 		mockFetch.mockResolvedValue({
 			ok: true,

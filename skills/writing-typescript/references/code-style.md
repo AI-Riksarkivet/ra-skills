@@ -30,8 +30,7 @@ Required compiler options for any project module:
 		"noFallthroughCasesInSwitch": true,
 		"isolatedModules": true,
 		"verbatimModuleSyntax": true,
-		"skipLibCheck": true,
-		"esModuleInterop": false
+		"skipLibCheck": true
 	}
 }
 ```
@@ -44,7 +43,7 @@ Required compiler options for any project module:
 - **`isolatedModules: true`** — required for Vite/SWC/esbuild. Prevents constructs that can't be compiled file-by-file.
 - **`verbatimModuleSyntax: true`** — `import` and `export` keep their original form; no surprise erasure. Pair with inline `type` markers (see imports below).
 - **`moduleResolution: "bundler"`** — for Vite/Bun. Use `"node16"` only for Node.js libraries.
-- **`esModuleInterop: false`** — when using `verbatimModuleSyntax`, interop is unnecessary. Importing CommonJS modules should use `import * as foo from 'foo'`.
+- **No `esModuleInterop`** — TypeScript 6 has it on and refuses `false` (TS5107). Import a CommonJS module by its default: `import foo from 'foo'`.
 
 ### `extends` does NOT recursively merge
 
@@ -73,7 +72,7 @@ import { type User, getUser } from './user';
 import type { User } from './user';
 import { getUser } from './user';
 
-// WRONG with verbatimModuleSyntax — emits a value import for User
+// WRONG with verbatimModuleSyntax — User is a type (TS1484)
 import { User, getUser } from './user';
 ```
 
@@ -81,7 +80,7 @@ import { User, getUser } from './user';
 
 1. Built-in Node/Bun modules (`node:fs`, `bun:test`)
 2. External packages (`bun add` deps)
-3. Aliased project imports (`$lib/*`, `$components/*`)
+3. Aliased project imports (`#lib/*`, `$components/*`)
 4. Relative imports (`./foo`, `../bar`)
 5. Type-only imports (when not using inline `type`)
 6. Side-effect imports (`import './styles.css'`) — last
@@ -103,7 +102,7 @@ export { User } from './user';
 export type { UserService } from './user-service';
 
 // Or just import directly
-import { User } from '$lib/user';
+import { User } from '#lib/user.ts';
 ```
 
 Barrel exports are fine for **library entry points** (`packages/oxen_componets/src/lib/index.ts`) where the public API needs a single import path. Avoid them inside the same package.

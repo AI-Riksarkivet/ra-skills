@@ -151,14 +151,14 @@ type RoleConfig = { canEdit: boolean; canDelete: boolean };
 // `as` — asserts a type, doesn't check, widens
 const config1 = { canEdit: true, canDelete: false } as RoleConfig;
 // config1.canEdit is `boolean` (lost the `true` literal)
-// And typos go through silently:
-// const broken = { typo: true } as RoleConfig;  // ← compiles!
+// And a missing key goes through silently:
+// const broken = { canEdit: true } as RoleConfig;  // ← compiles!
 
 // `satisfies` — verifies shape, keeps literal types
 const config2 = { canEdit: true, canDelete: false } satisfies RoleConfig;
 // config2.canEdit is `true` (literal preserved)
-// Typos are caught:
-// const broken = { typo: true } satisfies RoleConfig;  // ← compile error
+// A missing or misspelled key is caught:
+// const broken = { canEdit: true } satisfies RoleConfig;  // ← compile error
 
 // `as const` — freezes everything to literals and readonly
 const config3 = { canEdit: true, canDelete: false } as const;

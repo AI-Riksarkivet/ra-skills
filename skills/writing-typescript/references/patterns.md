@@ -225,7 +225,7 @@ Inside the same package, prefer direct paths over barrels. Barrels slow down IDE
 ```typescript
 // In components/apps/frontend/src/lib/api.ts
 import { parseConfig } from './parse-config'; // direct
-import { logger } from '$lib/logger'; // aliased — also direct
+import { logger } from '#lib/logger.ts'; // aliased — also direct
 ```
 
 ## Dependency injection (when needed)

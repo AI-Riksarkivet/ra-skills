@@ -5,7 +5,7 @@ description: Idiomatic TypeScript for this project — strict typing, `unknown` 
 
 # Writing TypeScript
 
-Language-level TypeScript for this project: strict typing, parse-don't-validate at boundaries, Result types, Bun + Vite + Vitest. Frontend is **Svelte 5 + SvelteKit 2**, not React — defer to `svelte-skills:*` for everything Svelte-specific.
+Language-level TypeScript for this project: strict typing, parse-don't-validate at boundaries, Result types, Bun + Vite + Vitest. Frontend is **Svelte 5 + SvelteKit 3**, not React — defer to `svelte-skills:*` for everything Svelte-specific.
 
 ## Scope routing
 
@@ -24,7 +24,7 @@ Language-level TypeScript for this project: strict typing, parse-don't-validate 
 - **Parse, don't validate, at boundaries.** Untrusted data (HTTP response, env, message payload) gets a Zod parse — afterwards it's a typed value.
 - **Composition over inheritance.** Small focused functions, types/interfaces for shape, no class hierarchies for business logic.
 - **`satisfies` for validation, `as` only as a last resort.** `as` widens silently; `satisfies` preserves literal types AND verifies shape.
-- **`bun` for everything Node-level.** Not `npm`, not `pnpm`, not `yarn` — `bun install`, `bun run`, `bun test`.
+- **`bun` for everything Node-level.** Not `npm`, not `pnpm`, not `yarn` — `bun install`, `bun run`, `bunx`.
 - **No `enum`s.** Use literal union types (`type Role = 'admin' | 'user'`). Enums emit runtime code and don't narrow as cleanly.
 - **Result types over throw for expected failures.** Throw for _bugs_; return `Result<T, E>` for _expected_ failures (validation, not found, conflict).
 
@@ -65,7 +65,7 @@ bun add <pkg>            # add a runtime dep
 bun add -d <pkg>         # add a dev dep
 bun run build            # build (vite)
 bun run dev              # dev server (vite)
-bun test                 # vitest
+bun run test             # vitest
 bun run lint             # eslint
 bun run format           # prettier
 ```
@@ -74,7 +74,7 @@ bun run format           # prettier
 
 | Location                                 | Purpose                           | Notes                                                                               |
 | ---------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
-| `components/apps/frontend/`              | SvelteKit 2 application           | `+page.svelte` routes, `+page.ts` loaders. See `svelte-skills:sveltekit-structure`. |
+| `components/apps/frontend/`              | SvelteKit 3 application           | `+page.svelte` routes, `+page.ts` loaders. See `svelte-skills:sveltekit-structure`. |
 | `packages/oxen_componets/`               | Shared Svelte 5 component library | Published via Bun workspaces. See `svelte-skills:svelte-components`.                |
 | `packages/oxen_componets/vite.config.ts` | Library build config              | Bun + Vite.                                                                         |
 
@@ -103,11 +103,10 @@ Keep changes proportional to the task. Don't refactor unrelated modules; do clea
 
 ## Top gotchas
 
-- **`as` silently widens; `satisfies` preserves literals.** `const x = { foo: 1 } as { foo: number }` loses `1` (becomes `number`). Use `satisfies` when you want both validation AND narrow types.
+- **`as` silently widens; `satisfies` preserves literals.** `const x = { role: 'admin' } as { role: Role }` loses `'admin'` (becomes `Role`). Use `satisfies` when you want both validation AND narrow types.
 - **`Array<T>.includes(x)` requires `x: T`.** Narrowing-from-union doesn't work. Wrap in a type-predicate helper: `function isRole(v: string): v is Role { return ROLES.includes(v as Role); }`.
 - **`tsconfig.json` `extends` doesn't merge `compilerOptions.paths`.** Child paths _replace_ parent paths entirely. Re-declare everything in the child.
 - **`import type` with `verbatimModuleSyntax` + named exports** breaks if you mix value and type imports. Use inline: `import { type Foo, bar } from "mod"`.
 - **`strictNullChecks: false` is contagious.** Without it, `T` silently means `T | null | undefined` for _every_ type. Partial migrations leave types that lie about nullability — keep it `true` always.
 - **`as const` ≠ `as Foo` ≠ `satisfies Foo`.** `as const` freezes + narrows to literals. `as Foo` asserts (lying allowed). `satisfies Foo` validates without widening. Use `as const` for lookup tables, `satisfies` for typed configs, never `as` without a comment explaining why.
-- **Mutable default parameters share state in arrow functions too.** `const f = (xs: number[] = []) => xs.push(1)` reuses the same array. Use `xs?: number[]` and create inside.
 - **Bun-only APIs leak into shared code.** `Bun.file()`, `Bun.serve()` aren't available in browser bundles. Frontend code must stay Bun-API-free.
