@@ -37,8 +37,6 @@ opentelemetry-bootstrap -a install
 export OTEL_SERVICE_NAME="orders-api"
 export OTEL_RESOURCE_ATTRIBUTES="service.version=1.2.3,deployment.environment.name=production"
 export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4317"
-export OTEL_METRICS_EXPORTER="otlp"  # traces & logs default to otlp; metrics doesn't
-export OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED="true"
 
 opentelemetry-instrument python -m orders.api
 ```
@@ -56,9 +54,10 @@ Full details in `references/python-sdk.md`.
 - **Sync code inside an async handler blocks the loop.** Auto-instrumentation can't fix a `requests.get(...)` inside an async route — use `httpx.AsyncClient`. See sibling `python-infrastructure`.
 - **Trace context is lost across queues.** Publishing to NATS JetStream drops the span unless you `propagate.inject(carrier)` into message headers and `propagate.extract` on the consumer. See `python-infrastructure/references/observability.md`.
 - **`opentelemetry-instrument` is required.** Just installing the packages does nothing — the SDK isn't activated until the launcher runs. Missing instrumentations? Re-run `opentelemetry-bootstrap -a install` in the same venv.
-- **No metrics by default.** `OTEL_METRICS_EXPORTER` defaults to `none` in Python (unlike traces/logs). Set it explicitly to `otlp`.
+- **No stdlib logs with `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true`.** `opentelemetry-instrumentation-logging` exports them on its own, and skips its handler when that variable is `true`. Leave it unset.
+- **Metrics past 2,000 attribute sets lose their labels.** The SDK folds the rest of an instrument's sets into one point, `otel.metric.overflow=true`. See `references/signals.md` § Cardinality.
 - **Span events for exceptions are deprecated.** Don't call `span.record_exception(e)` for new code. Emit a log record with `exception.type`/`exception.message`/`exception.stacktrace` inside the active span context — it'll carry `trace_id`/`span_id` automatically.
-- **`opentelemetry-instrument` registers an `atexit` shutdown hook automatically.** No `atexit.register(provider.shutdown)` needed unless you set up the SDK programmatically.
+- **Every SDK provider registers its own `atexit` shutdown**, with the launcher or without it. No `atexit.register(provider.shutdown)` needed.
 
 ## References
 

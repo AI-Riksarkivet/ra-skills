@@ -169,6 +169,8 @@ Many semconv metrics are already emitted by auto-instrumentation packages. Dupli
 | DB          | `opentelemetry-instrumentation-psycopg`, `-asyncpg`          | `db.client.operation.duration`                                |
 | Messaging   | `opentelemetry-instrumentation-kafka`, `-celery`             | `messaging.process.duration`, `messaging.publish.duration`    |
 
+The HTTP names are those under `OTEL_SEMCONV_STABILITY_OPT_IN=http`; without it FastAPI and httpx emit `http.server.duration` and `http.client.duration`, in milliseconds.
+
 Before creating a custom metric:
 
 1. List installed instrumentation packages (`opentelemetry-bootstrap -a requirements`).
@@ -216,6 +218,8 @@ instances: 10
 | >100,000       | Danger     | Remove unbounded attributes       |
 | >1,000,000     | Critical   | Backend instability, massive cost |
 
+The Python SDK keeps 2,000 attribute sets per instrument and collection. Measurements with further sets go into one extra point with the single attribute `otel.metric.overflow=true`: totals stay right, the labels are gone. Raise the limit for a known-large instrument with `View(instrument_name=..., aggregation_cardinality_limit=...)`.
+
 **Never on metrics:** `user.id`, `request.id`, `order.id`, `url.full`, `timestamp`, `ip.address`, raw `url.path` (likely contains IDs).
 
 Normalize before recording:
@@ -258,7 +262,7 @@ Never log expected behavior at `ERROR`. A user typing the wrong password is `INF
 
 ### Trace correlation
 
-Every log emitted inside an active span carries `trace_id` and `span_id`. With `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true` this is automatic via the `LoggingInstrumentor`. No helper needed.
+Every log emitted inside an active span carries `trace_id` and `span_id`. With `opentelemetry-instrumentation-logging` this is automatic via the `LoggingInstrumentor`. No helper needed.
 
 Without auto-instrumentation, extract manually:
 

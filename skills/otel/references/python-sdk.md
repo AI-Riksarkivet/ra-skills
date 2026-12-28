@@ -21,7 +21,7 @@ uv add opentelemetry-distro opentelemetry-exporter-otlp
 opentelemetry-bootstrap -a install
 ```
 
-`opentelemetry-distro` pulls in the SDK, OTLP exporter, and the `opentelemetry-instrument` launcher. `opentelemetry-bootstrap -a install` scans your installed dependencies and adds the matching instrumentation packages (FastAPI, httpx, asyncpg, redis, requests, SQLAlchemy, Celery, boto3, etc.).
+`opentelemetry-distro` pulls in the SDK and the `opentelemetry-instrument` launcher, and sets the exporter defaults below. `opentelemetry-bootstrap -a install` scans your installed dependencies and adds the matching instrumentation packages (FastAPI, httpx, asyncpg, redis, requests, SQLAlchemy, Celery, boto3, etc.).
 
 Re-run `opentelemetry-bootstrap -a install` whenever you add a new library that has an instrumentation package.
 
@@ -32,14 +32,14 @@ Re-run `opentelemetry-bootstrap -a install` whenever you add a new library that 
 | `OTEL_SERVICE_NAME`                                | `unknown_service`       | **Required.** Identifies the service.                                                                                                           |
 | `OTEL_RESOURCE_ATTRIBUTES`                         | –                       | Comma-separated `key=value` pairs. Set `service.version`, `deployment.environment.name`, optionally `service.namespace`, `service.instance.id`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`                      | `http://localhost:4317` | OTLP endpoint — gRPC on 4317, HTTP/protobuf on 4318.                                                                                            |
-| `OTEL_EXPORTER_OTLP_PROTOCOL`                      | `grpc`                  | `grpc`, `http/protobuf`, or `http/json`.                                                                                                        |
+| `OTEL_EXPORTER_OTLP_PROTOCOL`                      | `grpc`                  | `grpc` or `http/protobuf`; the launcher refuses any other value.                                                                                |
 | `OTEL_EXPORTER_OTLP_HEADERS`                       | –                       | Auth headers, e.g. `Authorization=Bearer <token>`.                                                                                              |
 | `OTEL_TRACES_EXPORTER`                             | `otlp`                  | Defaults to `otlp` in Python (unlike Node.js). Use `console` for local dev.                                                                     |
-| `OTEL_METRICS_EXPORTER`                            | `none`                  | **Must be set explicitly to `otlp`** if you want metrics exported.                                                                              |
+| `OTEL_METRICS_EXPORTER`                            | `otlp`                  | Defaults to `otlp` with `opentelemetry-distro`.                                                                                                 |
 | `OTEL_LOGS_EXPORTER`                               | `otlp`                  | Defaults to `otlp` in Python.                                                                                                                   |
 | `OTEL_TRACES_SAMPLER`                              | `parentbased_always_on` | Leave as default. Sample in the Collector.                                                                                                      |
-| `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED` | `false`                 | Set to `true` to wire stdlib `logging` to OTel log records.                                                                                     |
-| `OTEL_LOG_LEVEL`                                   | `info`                  | Set to `debug` to see SDK internals.                                                                                                            |
+| `OTEL_PYTHON_LOG_AUTO_INSTRUMENTATION`             | `true`                  | Wires stdlib `logging` to OTel log records; `false` turns it off.                                                                               |
+| `OTEL_SEMCONV_STABILITY_OPT_IN`                    | –                       | Set to `http,database` for the stable semconv names; without it the instrumentations emit the old ones (`http.method`, `http.server.duration`). |
 
 ## Activating the SDK
 
@@ -57,15 +57,16 @@ opentelemetry-instrument uvicorn orders.api:app    # uvicorn directly
 opentelemetry-instrument python manage.py runserver  # Django
 ```
 
-Just installing the packages is **not** enough — the SDK is dormant until the launcher runs. If you must set up the SDK programmatically (no launcher), register shutdown hooks manually:
+Just installing the packages is **not** enough — the SDK is dormant until the launcher runs. If you must set up the SDK programmatically (no launcher), the logs signal lives in the public modules:
 
 ```python
-import atexit
-
-atexit.register(tracer_provider.shutdown)
-atexit.register(meter_provider.shutdown)
-atexit.register(logger_provider.shutdown)
+from opentelemetry.exporter.otlp.proto.http.log_exporter import OTLPLogExporter
+from opentelemetry.logs import set_logger_provider
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
 ```
+
+Their underscore names (`opentelemetry._logs`, `opentelemetry.sdk._logs`, `….http._log_exporter`) are deprecated aliases that warn on import.
 
 ## Auto-instrumentation
 
@@ -146,7 +147,7 @@ Stack traces belong on a log record with `exception.stacktrace`, not in the span
 
 ## Structured logging
 
-The project standard is stdlib `logging` + `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true`. With that env var set, every `logger.*` call:
+The project standard is stdlib `logging` + `opentelemetry-instrumentation-logging`, which `opentelemetry-bootstrap` installs. Under the launcher, every `logger.*` call:
 
 - Becomes an OTel log record.
 - Picks up the active `trace_id` and `span_id` automatically.
@@ -278,18 +279,18 @@ Backends render links as sidebar references on the span — you can navigate fro
 
 ## Graceful shutdown
 
-`opentelemetry-instrument` registers an `atexit` hook automatically. On normal exit (including unhandled exceptions in most WSGI/ASGI servers), pending spans/metrics/logs are flushed before the process terminates.
+Each provider registers an `atexit` shutdown when it is created (`shutdown_on_exit=True`). On normal exit (including unhandled exceptions in most WSGI/ASGI servers), pending spans/metrics/logs are flushed before the process terminates.
 
 Abrupt termination (`SIGKILL`, OOM kill, segfault) bypasses all hooks — no in-process mitigation exists. Run the Collector co-located (DaemonSet sidecar, host agent) so the network hop doesn't add to your shutdown deadline.
 
-For programmatic setups without the launcher, call `provider.shutdown()` on every provider before exit. Shutdown blocks up to 30 s (default) waiting for export to complete.
+Call `provider.shutdown()` yourself only for a provider created with `shutdown_on_exit=False`. Shutdown blocks up to 30 s (default) waiting for export to complete.
 
 ## Troubleshooting
 
 ### No telemetry appearing
 
 1. **Confirm the launcher is running:** `ps aux | grep opentelemetry-instrument`. If you're running plain `python`, the SDK is dormant.
-2. **Check exporter env vars:** `echo $OTEL_TRACES_EXPORTER` should be `otlp` (or `console`), not `none`. Same for `OTEL_METRICS_EXPORTER` (`none` is the default — must be set to `otlp` explicitly).
+2. **Check exporter env vars:** `echo $OTEL_TRACES_EXPORTER` should be `otlp` (or `console`), not `none`. Same for `OTEL_METRICS_EXPORTER` and `OTEL_LOGS_EXPORTER`.
 3. **List installed instrumentations:** `opentelemetry-bootstrap -a requirements` — shows which packages would be added based on your dependencies. Missing? Run `opentelemetry-bootstrap -a install` in the same venv.
 
 ### Connection errors
@@ -303,12 +304,3 @@ The SDK is fine; the Collector isn't reachable.
 - No Collector running? Start one (`references/collector.md`) or temporarily set `OTEL_TRACES_EXPORTER=console`.
 - Wrong endpoint? Check `OTEL_EXPORTER_OTLP_ENDPOINT`.
 - Wrong port? gRPC uses 4317; HTTP/protobuf uses 4318.
-
-### Debug logging
-
-```bash
-export OTEL_LOG_LEVEL=debug
-opentelemetry-instrument python -m orders.api
-```
-
-Reveals exporter activity, span creation, and configuration issues.
