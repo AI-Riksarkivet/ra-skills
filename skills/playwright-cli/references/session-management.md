@@ -49,6 +49,8 @@ playwright-cli delete-data                # delete default browser data
 playwright-cli -s=mysession delete-data   # delete named browser data
 ```
 
+A headless session shuts down on its own after an hour without commands. Use `open --idle-timeout=<ms>` to change that, or `0` to disable it.
+
 ## Environment Variable
 
 Set a default browser session name via environment variable:
