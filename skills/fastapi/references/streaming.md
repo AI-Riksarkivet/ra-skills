@@ -226,7 +226,7 @@ need Arrow.
 
 ## When to return `StreamingResponse` directly
 
-House rule, differing from upstream: upstream says to prefer `response_class=` + `yield` "over returning a `StreamingResponse` directly" without exception. This skill keeps the exception below because it was measured (a failing producer answers 200 with an empty body).
+House rule, differing from upstream: upstream gives `response_class=` + `yield` as the way to stream bytes, without exception. This skill keeps the exception below because it was measured (a failing producer answers 200 with an empty body).
 
 The `response_class=` + `yield` form above is right when the producer cannot fail. It is **wrong when
 the producer validates**, and the failure is silent.

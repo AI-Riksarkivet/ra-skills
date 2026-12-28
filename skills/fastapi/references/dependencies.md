@@ -111,7 +111,7 @@ Without `use_cache=False`, `a == b`.
 A `def` dependency runs in the threadpool, like a `def` route — on the same anyio limiter (40 threads by default) the blocking work uses. A dependency that only reads `app.state`, a header or an `lru_cache`d settings object then waits for a thread when the pool is saturated, on every request, for nothing.
 
 - Pure and non-blocking (reads state, headers, a cached value) → `async def`.
-- Does IO or might (token verification that may fetch keys, a file, a sync SDK) → `def`, so it runs off the loop. "The same rules apply to dependencies" [upstream: `SKILL.md`].
+- Does IO or might (token verification that may fetch keys, a file, a sync SDK) → `def`, so it runs off the loop. "Use regular `def` for path operations and dependencies that call blocking code or when unsure" [upstream: `SKILL.md`].
 
 ## Limit dependency concurrency
 
@@ -138,7 +138,7 @@ Avoid creating class dependencies when possible.
 
 If a class is needed, instead create a regular function dependency that returns a class instance.
 
-House rule: the class is a Pydantic `BaseModel` (upstream's example uses `@dataclass`; the house bans dataclasses for structured values — `writing-python`). Validation constraints then live on the model.
+House rule: a class that holds structured values is a Pydantic `BaseModel` (the house bans dataclasses for them — `writing-python`). Validation constraints then live on the model.
 
 Do this:
 

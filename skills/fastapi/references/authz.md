@@ -235,17 +235,18 @@ OpenFGA exposes more than yes/no checks. The four that matter for an API:
 | Call            | Use case                                                  | Endpoint shape                                  |
 | --------------- | --------------------------------------------------------- | ----------------------------------------------- |
 | `check`         | "Can user X do Y on object Z?"                            | Most route guards.                              |
-| `batch_check`   | Same question, many objects, one round-trip.              | Filtering a search result page.                 |
+| `batch_check`   | Same question, many objects, 50 checks per request.       | Filtering a search result page.                 |
 | `list_objects`  | "What documents can user X read?"                         | Building user-scoped dashboards.                |
 | `list_users`    | "Who can read document Z?" (audit / sharing UI).          | Permissions dialog.                             |
 
-Prefer `batch_check` over many `check`s when filtering — same network round-trip cost as one call.
+Prefer `batch_check` over many `check`s when filtering: the SDK sends 50 checks per request (`max_batch_size`), up to 10 requests at a time.
 
 ```python
 from openfga_sdk.client.models import (
     ClientBatchCheckItem, ClientBatchCheckRequest, ClientListObjectsRequest,
-    ClientListUsersRequest, ClientTuple, ClientWriteRequest,
+    ClientTuple, ClientWriteRequest,
 )
+from openfga_sdk.client.models.list_users_request import ClientListUsersRequest  # not exported by the package above
 from openfga_sdk.models.fga_object import FgaObject
 from openfga_sdk.models.user_type_filter import UserTypeFilter
 
@@ -340,7 +341,7 @@ async def search_documents(session: AsyncSession, *, sub: str, q: str) -> list[D
     if not candidates:
         return []
 
-    # 2. One batch_check round-trip, not 200 check calls.
+    # 2. Four batch_check requests, not 200 check calls.
     allowed = await batch_check(sub, "reader", [f"document:{d.id}" for d in candidates])
     return [d for d in candidates if allowed.get(f"document:{d.id}")]
 ```

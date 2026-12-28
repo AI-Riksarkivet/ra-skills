@@ -73,7 +73,7 @@ async def get_order_with_user(
 
 **Rules for sync calls:**
 
-- Tight timeout (≤2 s for interactive, ≤500 ms inside a request loop). Never default `httpx`'s no-timeout.
+- Tight timeout (≤2 s for interactive, ≤500 ms inside a request loop). `httpx`'s default is 5 s for each of connect, read, write and pool; never pass `timeout=None`.
 - Retry policy lives in a thin wrapper — don't sprinkle `for attempt in range(3)` across services. See `python-infrastructure` § retry.
 - **Never chain more than two services synchronously** (`A → B → C`). Tail latency multiplies; one slow C tanks A. Flip to async events for the second hop.
 

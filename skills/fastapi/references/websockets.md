@@ -10,7 +10,7 @@ Long-lived bidirectional connections. Same lifespan + DI + observability primiti
 - `ConnectionManager` for local connections
 - Heartbeat — detecting dead connections
 - Horizontal scaling — NATS JetStream, not in-process state
-- OTel instrumentation (manual — not auto-instrumented)
+- OTel instrumentation — the connection span is automatic, message spans are yours
 - Anti-patterns
 
 ## When (and when not) to use WebSockets
@@ -197,9 +197,11 @@ async def lifespan(app: FastAPI):
 
 **Trace propagation across the queue** matters: inject context into the message headers when publishing, extract on the consumer side. See [`microservices.md`](microservices.md) § Trace context propagation.
 
-## OTel instrumentation (manual)
+## OTel instrumentation
 
-`FastAPIInstrumentor` only auto-traces HTTP — WebSocket spans are on you. Two-level hierarchy: one **connection span** for the whole session, one **child span per message**.
+Both instrumentations open one server span for the whole connection: `HTTP /ws/{room}` from `FastAPIInstrumentor`, `WS /ws/{room}` from FastAPI's own. Put session attributes on the current span and add one **child span per message** yourself.
+
+`FastAPIInstrumentor` also opens a span for every ASGI receive and send, so a long session fills its trace with them: pass `exclude_spans=["receive", "send"]` or set `OTEL_PYTHON_ASGI_EXCLUDE_SPANS=receive,send`.
 
 ```python
 from opentelemetry import trace
@@ -213,20 +215,19 @@ async def chat_ws(websocket: WebSocket, room: str) -> None:
         return
     await websocket.accept()
 
-    with tracer.start_as_current_span("ws.session") as session_span:
-        session_span.set_attribute("ws.room", room)
-        session_span.set_attribute("user.id", user.id)
-        try:
-            await manager.connect(websocket, room=room, user_id=user.id)
-            while True:
-                payload = await websocket.receive_json()
-                with tracer.start_as_current_span("ws.message") as msg_span:
-                    msg_span.set_attribute("ws.message.type", payload.get("type", "?"))
-                    await handle_message(room, user, payload)
-        except WebSocketDisconnect:
-            pass
-        finally:
-            await manager.disconnect(websocket, room=room)
+    # The connection span under FastAPIInstrumentor, its `fastapi.endpoint` child under native: both last the session.
+    trace.get_current_span().set_attribute("ws.room", room)
+    try:
+        await manager.connect(websocket, room=room, user_id=user.id)
+        while True:
+            payload = await websocket.receive_json()
+            with tracer.start_as_current_span("ws.message") as msg_span:
+                msg_span.set_attribute("ws.message.type", payload.get("type", "?"))
+                await handle_message(room, user, payload)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await manager.disconnect(websocket, room=room)
 ```
 
 Logs inside either span automatically pick up `trace_id`/`span_id` via OTel's logging integration — no manual binding. Don't call `span.record_exception(...)` — deprecated; log the exception instead and OTel attaches it. See [`observability.md`](observability.md) + the `otel` skill.

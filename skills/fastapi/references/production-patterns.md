@@ -172,7 +172,7 @@ If you reach for any of these, uvicorn isn't doing what you think — measure fi
 
 When an `async def` must call blocking code, hand the call to the threadpool. Two equivalent tools, both on anyio's default thread limiter (40 threads; saturating it slows every sync route and sync dependency):
 
-- `asyncer.asyncify(fn)(...)` — typed signature, plus `syncify()` for the inverse. Upstream prefers it "over AnyIO or asyncio" and "over `run_in_threadpool()`" [upstream: `references/other-tools.md`].
+- `asyncer.asyncify(fn)(...)` — typed signature, plus `syncify()` for the inverse. "Prefer Asyncer when mixing blocking and async I/O" [upstream: `references/other-tools.md`].
 - `fastapi.concurrency.run_in_threadpool(fn, *args, **kwargs)` — no extra dependency.
 
 House rule, differing from upstream: either is fine. Pick one per project and use it everywhere. Not `concurrent.futures.ThreadPoolExecutor` (bypasses the limiter), not raw `asyncio.to_thread` (a different pool).
@@ -345,7 +345,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             raise
 ```
 
-`extra={...}` keys land as span attributes when OTel logging instrumentation is enabled. Same data, no extra dep.
+`extra={...}` keys land as attributes on the log record when OTel logging instrumentation is enabled. Same data, no extra dep.
 
 ### Built-in middleware worth knowing
 

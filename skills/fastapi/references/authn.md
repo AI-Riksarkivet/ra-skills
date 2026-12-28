@@ -267,7 +267,6 @@ async def verify_oidc_token(
         algorithms=algorithms,
         audience=audience,
         issuer=spec["issuer"],
-        options={"verify_at_hash": False},  # we don't have the access token here
     )
     return IDToken.model_validate(payload)
 ```

@@ -22,10 +22,10 @@ Serving and accepting files in FastAPI: downloads (`FileResponse`), generated co
 | File already exists on disk, any size                 | `FileResponse`                     | constant |
 | Generated content (CSV, ZIP, PDF), any size           | `StreamingResponse(generator)`     | constant |
 | Tiny file (< 1 MB), already in memory                 | `Response(content=bytes)`          | bounded  |
-| Video / large download, client may resume             | `StreamingResponse` + range header | constant |
+| Video / large download, client may resume             | `FileResponse` (answers `Range`)   | constant |
 | Anything else                                         | start with `FileResponse`          | —        |
 
-Default to `FileResponse` if the bytes exist on disk — it streams under the hood, sets Content-Type from the extension, and handles `If-Modified-Since`. Reach for `StreamingResponse` only when you're generating bytes or doing range-aware partial reads.
+Default to `FileResponse` if the bytes exist on disk — it streams under the hood, sets Content-Type from the extension, sends `ETag` and `Last-Modified`, and answers `Range` / `If-Range` with 206. It does not answer `If-None-Match` or `If-Modified-Since`: a revalidation gets the whole file with 200 (`StaticFiles` answers 304). Reach for `StreamingResponse` only when you're generating bytes or the bytes are not on local disk.
 
 ## Downloads from disk — `FileResponse`
 
@@ -160,6 +160,8 @@ For pure file-from-disk responses, **prefer `FileResponse`** — Starlette alrea
 
 ## Range requests — video / resumable downloads
 
+`FileResponse(target, media_type="video/mp4")` already serves ranges for a file on local disk. Write the range handling yourself only when the bytes come from somewhere else (an object store, a decrypting reader); replace the file reads below with that source.
+
 ```python
 import re
 from fastapi import Request
@@ -215,8 +217,6 @@ async def stream_video(name: str, request: Request) -> StreamingResponse:
         headers={"Content-Length": str(size), "Accept-Ranges": "bytes"},
     )
 ```
-
-If you only need plain video streaming without HTTP-range support, plain `FileResponse(media_type="video/mp4")` works — most browsers will fall back to non-ranged playback. The range path matters when users seek.
 
 ## Uploads — `UploadFile`
 
@@ -341,6 +341,6 @@ return FileResponse(target, headers={"Content-Disposition": cd})
 | `media_type="application/octet-stream"` for previewable content  | Browser will always download. Set the real MIME type if `inline` is wanted.                          |
 | User-controlled path joined without `resolve()` + `is_relative_to` check | Directory traversal — `../../etc/passwd` reads off-tree.                                       |
 | Storing temp files in the app's working directory                | Container restarts wipe them mid-stream; permissions break. Use `tempfile.gettempdir()` or a dedicated volume. |
-| Forgetting `Accept-Ranges: bytes` on a video route               | Some players probe with `HEAD` first; without the header they download the whole file then seek.     |
+| Forgetting `Accept-Ranges: bytes` on a hand-written range route  | Some players probe with `HEAD` first; without the header they download the whole file then seek.     |
 | `TempFileManager` singleton class for one cleanup case           | Over-engineered. A 6-line generator with `try / finally` is sufficient.                              |
 | `@app.on_event("startup")` to clean orphaned temps               | Deprecated event; use lifespan. Or run as a cron — startup shouldn't do filesystem janitor work.     |

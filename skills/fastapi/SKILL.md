@@ -29,7 +29,7 @@ Facts here are measured against fastapi 0.165.0, starlette 1.10.0, pydantic 2.14
 | **Caching** — `cache_aside` for service methods, mutation→invalidation, lifespan warming, why-not response-cache middleware | [`cache.md`](references/cache.md) |
 | **Redis (design choice + wiring hub)** — when to add Redis vs NATS/Postgres, shared `make_redis` + `RedisDep`, JWT `jti` revocation, single-process SSE pub/sub, distributed lock | [`redis.md`](references/redis.md) |
 | **Rate limiting** — `slowapi` per-route (not global middleware), Redis-backed (slowapi opens its own sync client, not `app.state.redis`), key by `user_id` not IP; mandatory on `/login`, `/token`, `/forgot-password` | [`rate-limiting.md`](references/rate-limiting.md) |
-| **WebSockets** — authn BEFORE `accept()`, `ConnectionManager` on `app.state`, server-side heartbeat, NATS JetStream for horizontal scaling, manual OTel spans; prefer SSE for one-way push | [`websockets.md`](references/websockets.md) |
+| **WebSockets** — authn BEFORE `accept()`, `ConnectionManager` on `app.state`, server-side heartbeat, NATS JetStream for horizontal scaling, OTel spans per message; prefer SSE for one-way push | [`websockets.md`](references/websockets.md) |
 | **File handling** — `FileResponse` (path-traversal guard), `StreamingResponse` for generated content, HTTP-range for video / resumable, `UploadFile` chunked reads, temp-file cleanup | [`file-handling.md`](references/file-handling.md) |
 | **Streaming** — JSON Lines, Server-Sent Events (`EventSourceResponse`, `ServerSentEvent`), byte streams | [`streaming.md`](references/streaming.md) |
 | **Authentication** — _who is the request?_ — pwdlib (Argon2 + bcrypt), self-issued JWT with PyJWT, OIDC verification (Keycloak/Dex/Okta/Auth0/Entra/Google), protected-route patterns | [`authn.md`](references/authn.md) |
@@ -47,9 +47,9 @@ Two per-route flags worth knowing inline (everything else auto-derives from type
 
 Single source of truth in sibling skills + linked references: **`uv` / `ruff` / `ty`** (`writing-python` + `astral:*`), **`SQLModel`** over SQLAlchemy ([`database.md`](references/database.md)), **`HTTPX`** over requests (lifespan + `HttpDep` in [`production-patterns.md`](references/production-patterns.md)), **`PyJWT`** over python-jose, **`pwdlib`** over passlib ([`authn.md`](references/authn.md)). Sync↔async: `asyncer.asyncify` or `fastapi.concurrency.run_in_threadpool` — one per project, both use anyio's thread limiter ([`production-patterns.md`](references/production-patterns.md) § Bridging sync ↔ async).
 
-**Turn on ruff's FastAPI and async rules** [upstream: `references/other-tools.md` "Consider enabling the FastAPI rules"]: `extend-select = ["FAST", "ASYNC"]`. FAST001 refuses a `response_model=` that restates the return annotation, FAST002 the default-value `Depends`/`Query` form, FAST003 a path parameter the function never takes; ASYNC catches `open`, `time.sleep`, sync HTTP inside `async def`. Measured on ruff 0.16.0 and 0.17.6 with ruff's own example: FAST001 fires only at a py313 or lower target and only in a module without `from __future__ import annotations`; at a py314+ target, where annotations are lazy, it fires nowhere, so on a 3.14+ floor a `response_model=` that restates the return type is a review item. ASYNC sees only the call written in the `async def` body, never a blocking helper it calls.
+**Turn on ruff's FastAPI and async rules** [upstream: `references/other-tools.md` "Consider enabling Ruff's FastAPI rules"]: `extend-select = ["FAST", "ASYNC"]`. FAST001 refuses a `response_model=` that restates the return annotation, FAST002 the default-value `Depends`/`Query` form, FAST003 a path parameter the function never takes; ASYNC catches `open`, `time.sleep`, sync HTTP inside `async def`. Measured on ruff 0.16.0 and 0.17.6 with ruff's own example: FAST001 fires only at a py313 or lower target and only in a module without `from __future__ import annotations`; at a py314+ target, where annotations are lazy, it fires nowhere, so on a 3.14+ floor a `response_model=` that restates the return type is a review item. ASYNC sees only the call written in the `async def` body, never a blocking helper it calls.
 
-**API clients** [upstream: `SKILL.md` Quick Reference]: generate a client from the app's OpenAPI schema, regenerate it when the schema changes, never hand-edit the generated file. Commit the schema (`app.openapi()` dumped with sorted keys) and fail CI on drift.
+**API clients** [upstream: `SKILL.md` § Responses and frontends]: generate a client from the app's OpenAPI schema, regenerate it when the schema changes, never hand-edit the generated file. Commit the schema (`app.openapi()` dumped with sorted keys) and fail CI on drift.
 
 ## Cross-skill boundaries
 
@@ -63,8 +63,8 @@ Single source of truth in sibling skills + linked references: **`uv` / `ruff` / 
 Deliberate house rules, each restated where it applies:
 
 - **Deployment** — Kubernetes, uvicorn, one worker per pod ([`kubernetes.md`](references/kubernetes.md)). Upstream points at FastAPI Cloud and `fastapi run`; its `fastapi-cloud.md` is not taken.
-- **Class dependencies** — a Pydantic `BaseModel`, not upstream's `@dataclass` ([`dependencies.md`](references/dependencies.md) § Class Dependencies).
-- **Streaming** — return `StreamingResponse` directly when the producer can fail; a measured exception to upstream's "prefer `yield`" ([`streaming.md`](references/streaming.md)).
+- **Class dependencies** — a class that holds structured values is a Pydantic `BaseModel` ([`dependencies.md`](references/dependencies.md) § Class Dependencies); upstream names no kind.
+- **Streaming** — return `StreamingResponse` directly when the producer can fail; a measured exception to upstream's `response_class=` + `yield` ([`streaming.md`](references/streaming.md)).
 - **Sync ↔ async** — `asyncify` or `run_in_threadpool`, one per project; upstream prefers Asyncer ([`production-patterns.md`](references/production-patterns.md) § Bridging sync ↔ async).
 - **OpenTelemetry** — native or contrib, one per app; upstream prefers native ([`observability.md`](references/observability.md)).
 - **`app.frontend()` / `router.frontend()`** — not a house default. If FastAPI serves a built frontend, use it instead of mounting `StaticFiles` by hand.

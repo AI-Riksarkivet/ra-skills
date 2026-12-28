@@ -277,7 +277,7 @@ Apply shared dependencies at the router level via `dependencies=[Depends(...)]`.
 
 ## Request body limits
 
-[upstream: `SKILL.md` § Request Body Limits; fastapi 0.164.0 / 0.165.0, starlette ≥ 1.6.0]
+[upstream: `SKILL.md` § Configuration and tooling; fastapi 0.164.0 / 0.165.0, starlette ≥ 1.6.0]
 
 Set a total-body cap in bytes on the app, raise or lower it on a router (or in `include_router()`) or one route. The limit counts bytes as they are read — a chunked body with no `Content-Length` is caught too — and answers 413 if the response has not started.
 
@@ -303,7 +303,7 @@ Why per route: a JSON body is buffered and then parsed with `json.loads` ON THE 
 
 ## Async vs sync path operations
 
-Use `async def` only when the body is genuinely async-compatible (every blocking call is `await`ed or non-blocking). Otherwise use plain `def` — FastAPI runs sync functions in a threadpool so they don't block the event loop. "In case of doubt, or by default, use regular `def`" [upstream: `SKILL.md`].
+Use `async def` only when the body is genuinely async-compatible (every blocking call is `await`ed or non-blocking). Otherwise use plain `def` — FastAPI runs sync functions in a threadpool so they don't block the event loop. In doubt, use `def` [upstream: `SKILL.md`].
 
 ```python
 # async def when calling async code

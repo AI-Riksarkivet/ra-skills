@@ -2,7 +2,7 @@
 
 What's specific to FastAPI when instrumenting with OpenTelemetry. Everything else (SDK setup, exporters, sampling, semantic conventions, log forwarding, NATS context propagation) lives in the **`otel`** and **`python-infrastructure`** skills — don't duplicate.
 
-> **FastAPI ≥ 0.142 has NATIVE OpenTelemetry, on by default** [upstream: `SKILL.md` § OpenTelemetry; fastapi docs `advanced/opentelemetry.md`]: request spans, operation spans (dependencies, endpoint, serialization, `BackgroundTasks`), HTTP metrics, and OTel logs for unhandled exceptions and validation failures. It uses whatever global providers are configured and adds NO exporter unless `FASTAPI_OTEL_AUTO_CONFIGURE=true` (opt-in since 0.143.0).
+> **FastAPI ≥ 0.142 has NATIVE OpenTelemetry, on by default** [upstream: `SKILL.md` § Configuration and tooling; fastapi docs `advanced/opentelemetry.md`]: request spans, operation spans (dependencies, endpoint, serialization, `BackgroundTasks`), HTTP metrics, and OTel logs for unhandled exceptions and validation failures. It uses whatever global providers are configured and adds NO exporter unless `FASTAPI_OTEL_AUTO_CONFIGURE=true` (opt-in since 0.143.0).
 
 ## Contents
 
@@ -35,7 +35,8 @@ Run `opentelemetry-instrument python -m your_app` after `opentelemetry-bootstrap
 
 The contrib `opentelemetry-instrumentation-fastapi` package hooks the ASGI lifecycle and emits one span per request, named `{METHOD} {http.route}` (so `GET /items/{item_id}` — the **template**, not the resolved path; that's what you want for cardinality). You get for free:
 
-- One span per HTTP request with `http.method`, `http.route`, `http.status_code`, `network.peer.address`, `user_agent.original`, request/response sizes.
+- One span per HTTP request with `http.method`, `http.route`, `http.status_code`, `net.peer.ip`, `http.user_agent`. These are the old names; `OTEL_SEMCONV_STABILITY_OPT_IN=http` gives the stable ones (`http.request.method`, …), which native instrumentation always uses.
+- Request and response sizes as metrics.
 - Async context propagation across `await` boundaries.
 - Child spans from instrumented libraries (httpx outgoing calls, asyncpg queries, redis calls) automatically parented under the request span.
 
@@ -114,7 +115,7 @@ async def create_order(payload: OrderCreate, svc: OrderServiceDep) -> OrderPubli
     with tracer.start_as_current_span("order.create") as span:
         span.set_attribute("app.order.priority", payload.priority)
         order = await svc.create(payload)
-    span.set_attribute("app.order.id", str(order.id))
+        span.set_attribute("app.order.id", str(order.id))
     return order
 ```
 
