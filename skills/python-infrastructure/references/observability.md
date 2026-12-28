@@ -32,14 +32,13 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4317"
 export OTEL_TRACES_EXPORTER="otlp"
 export OTEL_METRICS_EXPORTER="otlp"
 export OTEL_LOGS_EXPORTER="otlp"
-export OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED="true"
 ```
 
 Prefer the env-var route; only set things in code that can't be expressed in env. Leave the sampler at its default (`AlwaysOn`) — sampling happens in the Collector, not the SDK (`otel` → `references/collector.md`).
 
 ## Logging — stdlib `logging`, not structlog
 
-Stdlib `logging` with `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true` (or the `LoggingInstrumentor`) emits records as OTel log records carrying the current trace/span IDs automatically. Pass structured fields via `extra=`:
+Stdlib `logging` with `opentelemetry-instrumentation-logging` (its `LoggingInstrumentor`) emits records as OTel log records carrying the current trace/span IDs automatically. Pass structured fields via `extra=`:
 
 ```python
 import logging
