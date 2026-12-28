@@ -1,6 +1,6 @@
-# GSAP with SvelteKit 2 + Svelte 5
+# GSAP with SvelteKit 3 + Svelte 5
 
-The heart of this skill. Everything here assumes **Svelte 5 (runes)** and **SvelteKit 2**.
+The heart of this skill. Everything here assumes **Svelte 5 (runes)** and **SvelteKit 3**.
 GSAP is framework-agnostic, so there is no `@gsap/react`-style package for Svelte — you use
 GSAP's own primitives (`gsap.context()`, `gsap.matchMedia()`) plus Svelte's lifecycle and the
 `{@attach}` directive.
@@ -17,8 +17,10 @@ package with `bun add`. No Club membership, no `.npmrc`, no private registry. Se
 
 ## The one rule that matters: register once, clean up always
 
-1. **Register plugins once**, on the client, in a shared module — `$lib/gsap.ts`
-   (see [`../assets/gsap.ts`](../assets/gsap.ts)). Import `{ gsap, ScrollTrigger }` from there.
+1. **Register plugins once**, on the client, in a shared module — `#lib/gsap.ts`
+   (see [`../assets/gsap.ts`](../assets/gsap.ts)). `#lib` is the package's own `imports` entry,
+   `"#lib/*": "./src/lib/*"` in `package.json`, and it needs the file extension. Import
+   `{ gsap, ScrollTrigger }` from there.
 2. **Create** animations after the DOM exists (in `onMount`, `$effect`, or a `{@attach}` factory).
 3. **Revert** them when the element/component is destroyed. A `ScrollTrigger` that outlives its
    element is the #1 GSAP-in-SPA bug: it keeps firing on a detached node.
@@ -30,12 +32,12 @@ hand-killing tweens.
 
 ### 1. `{@attach}` — the modern, idiomatic choice (Svelte 5.29+)
 
-An *attachment* is a function `(node) => cleanup`. Put reusable animations in `$lib/attachments.ts`
+An *attachment* is a function `(node) => cleanup`. Put reusable animations in `#lib/attachments.ts`
 (see [`../assets/attachments.ts`](../assets/attachments.ts)) and drop them onto any element:
 
 ```svelte
 <script lang="ts">
-	import { reveal, parallax } from '$lib/attachments';
+	import { reveal, parallax } from '#lib/attachments.ts';
 </script>
 
 <section {@attach reveal()}>…</section>
@@ -63,7 +65,7 @@ When you need an explicit timeline or references to specific nodes, use the impe
 ```svelte
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from '$lib/gsap';
+	import { gsap } from '#lib/gsap.ts';
 
 	let root = $state<HTMLDivElement>();
 
@@ -89,7 +91,7 @@ re-runs when its tracked dependencies change; return a cleanup to revert.
 
 ```svelte
 <script lang="ts">
-	import { gsap } from '$lib/gsap';
+	import { gsap } from '#lib/gsap.ts';
 	let open = $state(false);
 	let panel = $state<HTMLDivElement>();
 
@@ -111,8 +113,8 @@ GSAP runs in the browser only. SvelteKit renders components on the server (and a
 
 - **Never** call `gsap.*` or `ScrollTrigger.*` at the top level of a `<script>` or in `load()`.
 - Keep all GSAP calls inside `onMount` / `$effect` / `{@attach}` — these never run during SSR.
-- In shared modules, guard side effects with `import { browser } from '$app/environment'`
-  (that is why `$lib/gsap.ts` registers plugins inside `if (browser)`).
+- In shared modules, guard side effects with `import { browser } from '$app/env'`
+  (that is why `#lib/gsap.ts` registers plugins inside `if (browser)`).
 - Importing GSAP modules at the top level is fine — GSAP itself is import-safe; only *calling* into
   it during SSR breaks.
 
@@ -155,9 +157,9 @@ GSAP's own **ScrollSmoother** plugin is an alternative (also free now) — don't
   context — kill those tweens yourself, or recreate them inside a `{@attach}`/`$effect` cleanup
   scope. (This is the Svelte equivalent of React's `contextSafe`.)
 - **One registration module.** Registering the same plugin twice is harmless but scattering plugin
-  imports across components bloats bundles and invites SSR mistakes — centralize in `$lib/gsap.ts`.
+  imports across components bloats bundles and invites SSR mistakes — centralize in `#lib/gsap.ts`.
 
 ## Verified stack
 
-This skill targets the versions in the reference template: **SvelteKit ^2.57, Svelte ^5.55,
-gsap ^3.15, lenis ^1.3**, with `runes: true`. Patterns hold for any Svelte 5 / SvelteKit 2 project.
+The templates type-check on **SvelteKit 3.7, Svelte 5.63 and gsap 3.15**. The Lenis wiring in the root
+layout is written for **lenis ^1.3** and is outside that check.

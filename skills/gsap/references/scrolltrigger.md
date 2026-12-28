@@ -4,7 +4,7 @@ Scroll-linked animation: trigger, scrub, pin. A plugin — register it once (don
 [`../assets/gsap.ts`](../assets/gsap.ts)):
 
 ```js
-import { gsap, ScrollTrigger } from '$lib/gsap'; // already registered there
+import { gsap, ScrollTrigger } from '#lib/gsap.ts'; // already registered there
 ```
 
 ## Basic trigger

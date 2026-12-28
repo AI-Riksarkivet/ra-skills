@@ -1,7 +1,7 @@
 <!--
   Reveal.svelte — golden-path component pattern for imperative GSAP in Svelte 5.
   Use this shape when you need a real timeline / refs (for {@attach} one-liners,
-  prefer $lib/attachments.ts instead).
+  prefer #lib/attachments.ts instead).
 
   The three laws this template encodes:
     1. CLEANUP   — revert on destroy (onMount's return) or you leak ScrollTriggers.
@@ -11,7 +11,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
-	import { gsap } from '$lib/gsap';
+	import { gsap } from '#lib/gsap.ts';
 
 	// Svelte 5: a bound DOM ref is just $state, assigned via bind:this.
 	let root = $state<HTMLDivElement>();

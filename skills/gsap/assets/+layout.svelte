@@ -1,6 +1,6 @@
 <!--
   Root +layout.svelte — register GSAP plugins once and (optionally) wire up Lenis
-  smooth scrolling. Importing $lib/gsap registers plugins on the client.
+  smooth scrolling. Importing #lib/gsap.ts registers plugins on the client.
 
   Fixes two bugs from the common copy-paste template:
     • keeps a stable rAF callback so gsap.ticker.remove() actually removes it;
@@ -10,7 +10,7 @@
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
-	import { gsap, ScrollTrigger } from '$lib/gsap'; // importing registers plugins (client-only)
+	import { gsap, ScrollTrigger } from '#lib/gsap.ts'; // importing registers plugins (client-only)
 	import Lenis from 'lenis';
 
 	let { children }: { children: Snippet } = $props();

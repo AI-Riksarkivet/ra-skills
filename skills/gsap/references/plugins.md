@@ -23,7 +23,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Flip } from 'gsap/Flip';
 import { SplitText } from 'gsap/SplitText';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 if (browser) gsap.registerPlugin(ScrollTrigger, Flip, SplitText);
 ```
@@ -54,7 +54,7 @@ bundle: `const { Draggable } = await import('gsap/Draggable'); gsap.registerPlug
 
 ## Svelte usage notes
 
-- **Register in `$lib/gsap.ts`**, not per component — keeps SSR-safety and bundling in one place.
+- **Register in `#lib/gsap.ts`**, not per component — keeps SSR-safety and bundling in one place.
 - **SplitText:** keep the instance and `split.revert()` on destroy to restore the original DOM;
   re-split after fonts load and call `ScrollTrigger.refresh()`.
 - **Flip:** capture `Flip.getState(targets)` before a reactive change, then `Flip.from(state, {...})`

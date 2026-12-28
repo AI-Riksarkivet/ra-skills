@@ -24,7 +24,7 @@ tween.pause(); tween.play(); tween.reverse(); tween.progress(0.5); tween.kill();
 
 ## Common vars
 
-- **duration** — seconds (default 0.5; we set 0.6 in `$lib/gsap.ts` defaults).
+- **duration** — seconds (default 0.5; we set 0.6 in `#lib/gsap.ts` defaults).
 - **delay** — seconds before start.
 - **ease** — string (preferred) or function. Default `"power1.out"`.
 - **stagger** — `0.1` (seconds between each) or `{ amount: 0.3, from: "center" | "start" | "end" | "edges" | "random" }`.
@@ -87,7 +87,7 @@ Other families: `sine`, `expo`, `circ`, `bounce`, `back`, `elastic`. For a bespo
 
 ## Defaults
 
-Set once so every tween inherits (done in `$lib/gsap.ts`):
+Set once so every tween inherits (done in `#lib/gsap.ts`):
 
 ```js
 gsap.defaults({ ease: 'power2.out', duration: 0.6 });

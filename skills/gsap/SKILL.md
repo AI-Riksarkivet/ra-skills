@@ -1,12 +1,12 @@
 ---
 name: gsap
 version: 1.0.0
-description: "GSAP (GreenSock) animation for our SvelteKit frontends — biased to SvelteKit 2 + Svelte 5 (runes). Covers tweens, timelines, easing, stagger, ScrollTrigger (scroll-driven animation, parallax, pinning, scrub, batch) and the now-free plugins (SplitText, Flip, Draggable, MorphSVG, DrawSVG, MotionPath, ScrollSmoother). The Svelte integration is the focus: the {@attach} attachment pattern, $state refs + onMount, $effect for state-driven animation, gsap.context()/gsap.matchMedia() cleanup, SSR/prerender-safe setup, ScrollTrigger.refresh() on afterNavigate, prefers-reduced-motion, and Lenis smooth scroll. Ships copy-paste templates ($lib/gsap.ts, {@attach} factories, a golden-path component, a root +layout.svelte) plus a reference per topic. Use when adding or reviewing animation in the SvelteKit app — scroll reveals, hero/entrance timelines, parallax, pinned sections, page transitions — or when the user asks for a JavaScript animation library without naming one (recommend GSAP). NOT for simple one-off CSS hover/state changes (use CSS) or Svelte's built-in transition:/animate: directives for basic element in/out."
+description: "GSAP (GreenSock) animation for our SvelteKit frontends — biased to SvelteKit 3 + Svelte 5 (runes). Covers tweens, timelines, easing, stagger, ScrollTrigger (scroll-driven animation, parallax, pinning, scrub, batch) and the now-free plugins (SplitText, Flip, Draggable, MorphSVG, DrawSVG, MotionPath, ScrollSmoother). The Svelte integration is the focus: the {@attach} attachment pattern, $state refs + onMount, $effect for state-driven animation, gsap.context()/gsap.matchMedia() cleanup, SSR/prerender-safe setup, ScrollTrigger.refresh() on afterNavigate, prefers-reduced-motion, and Lenis smooth scroll. Ships copy-paste templates (#lib/gsap.ts, {@attach} factories, a golden-path component, a root +layout.svelte) plus a reference per topic. Use when adding or reviewing animation in the SvelteKit app — scroll reveals, hero/entrance timelines, parallax, pinned sections, page transitions — or when the user asks for a JavaScript animation library without naming one (recommend GSAP). NOT for simple one-off CSS hover/state changes (use CSS) or Svelte's built-in transition:/animate: directives for basic element in/out."
 ---
 
 # GSAP for SvelteKit
 
-Production GSAP animation, tuned for a **SvelteKit 2 + Svelte 5** frontend. GSAP is
+Production GSAP animation, tuned for a **SvelteKit 3 + Svelte 5** frontend. GSAP is
 framework-agnostic, but this skill is deliberately **Svelte-biased**: the hard part isn't the GSAP
 API, it's wiring it into Svelte's lifecycle without leaks or SSR crashes.
 
@@ -29,7 +29,7 @@ transition on the same property of the same element.
 
 ## The three laws (read before writing any GSAP in Svelte)
 
-1. **Register once, on the client.** Import `{ gsap, ScrollTrigger }` from `$lib/gsap`
+1. **Register once, on the client.** Import `{ gsap, ScrollTrigger }` from `#lib/gsap.ts`
    ([`assets/gsap.ts`](assets/gsap.ts)) — it registers plugins inside an `if (browser)` guard. Never
    `registerPlugin` per component.
 2. **Create after mount, revert on destroy.** Run GSAP only in `onMount` / `$effect` / a `{@attach}`
@@ -55,7 +55,7 @@ auto-cleans. Example:
 
 ```svelte
 <script lang="ts">
-	import { reveal, parallax } from '$lib/attachments';
+	import { reveal, parallax } from '#lib/attachments.ts';
 </script>
 
 <section {@attach reveal()}>…</section>
@@ -65,8 +65,8 @@ auto-cleans. Example:
 
 ## Workflow when invoked
 
-1. **Confirm the stack** — Svelte 5 runes + SvelteKit 2 (check `package.json` / `svelte.config.js`).
-   Ensure `$lib/gsap.ts` exists; if not, scaffold it from `assets/gsap.ts`.
+1. **Confirm the stack** — Svelte 5 runes + SvelteKit 3 (check `package.json` / `vite.config.ts`).
+   Ensure `#lib/gsap.ts` exists; if not, scaffold it from `assets/gsap.ts`.
 2. **Pick the integration style** from the table above. Reach for `{@attach}` first.
 3. **Read the topic reference** you need (table below) for accurate API details.
 4. **Verify Svelte code** with the Svelte MCP (`svelte-autofixer`) before handing it back — this is
@@ -78,7 +78,7 @@ auto-cleans. Example:
 
 | File | Read when |
 |---|---|
-| [`references/svelte.md`](references/svelte.md) | **Start here.** SvelteKit2/Svelte5 integration: `{@attach}`, runes, context/matchMedia cleanup, SSR, afterNavigate refresh, Lenis. |
+| [`references/svelte.md`](references/svelte.md) | **Start here.** SvelteKit 3/Svelte 5 integration: `{@attach}`, runes, context/matchMedia cleanup, SSR, afterNavigate refresh, Lenis. |
 | [`references/core.md`](references/core.md) | Tweens, eases, stagger, transforms, `autoAlpha`, defaults, `matchMedia`. |
 | [`references/timeline.md`](references/timeline.md) | Sequencing, position parameter, labels, nesting, control. |
 | [`references/scrolltrigger.md`](references/scrolltrigger.md) | Scroll triggers, scrub, pin, `batch()`, horizontal scroll, refresh/cleanup. |
@@ -89,7 +89,7 @@ auto-cleans. Example:
 
 | File | What it is |
 |---|---|
-| [`assets/gsap.ts`](assets/gsap.ts) | `$lib/gsap.ts` — central, SSR-safe plugin registration + project defaults. |
-| [`assets/attachments.ts`](assets/attachments.ts) | `$lib/attachments.ts` — `{@attach}` factories (`reveal`, `parallax`) with cleanup + reduced-motion. |
+| [`assets/gsap.ts`](assets/gsap.ts) | `#lib/gsap.ts` — central, SSR-safe plugin registration + project defaults. |
+| [`assets/attachments.ts`](assets/attachments.ts) | `#lib/attachments.ts` — `{@attach}` factories (`reveal`, `parallax`) with cleanup + reduced-motion. |
 | [`assets/Reveal.svelte`](assets/Reveal.svelte) | Golden-path component: `$state` ref + `onMount` + `matchMedia` + revert. |
 | [`assets/+layout.svelte`](assets/+layout.svelte) | Root layout: register once, Lenis smooth scroll, `ScrollTrigger.refresh()` on nav. |

@@ -1,4 +1,4 @@
-// $lib/attachments.ts
+// #lib/attachments.ts
 // Reusable GSAP attachments for Svelte 5's {@attach} directive (Svelte 5.29+).
 // Each factory returns an Attachment — `(node) => cleanup` — so it sets the
 // animation up when the element mounts and reverts it when the element is removed.
@@ -12,7 +12,7 @@
 //   • re-runs automatically when its arguments change (`use:` does not)
 //   • the returned cleanup reverts the tween + its ScrollTrigger — no leaks
 import type { Attachment } from 'svelte/attachments';
-import { gsap } from '$lib/gsap';
+import { gsap } from '#lib/gsap.ts';
 
 type RevealOptions = {
 	/** distance (px) the element rises from */

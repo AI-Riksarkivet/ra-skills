@@ -1,12 +1,12 @@
-// $lib/gsap.ts
+// #lib/gsap.ts
 // Single place to import GSAP and register plugins for the whole SvelteKit app.
-// In components, do `import { gsap, ScrollTrigger } from '$lib/gsap'` instead of
+// In components, do `import { gsap, ScrollTrigger } from '#lib/gsap.ts'` instead of
 // calling gsap.registerPlugin() in every component.
 //
 // GSAP — and every plugin — is 100% free since Webflow's acquisition of GreenSock.
 // Install the public `gsap` package: `bun add gsap`. No Club membership, no auth
 // token, no private registry / .npmrc required.
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
