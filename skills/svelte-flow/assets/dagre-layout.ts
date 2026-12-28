@@ -2,7 +2,7 @@
 //   bun add @dagrejs/dagre
 //
 // Usage (reassign the arrays — rule 1):
-//   import { getLayoutedElements } from '$lib/dagre-layout';
+//   import { getLayoutedElements } from '#lib/dagre-layout.ts';
 //   const laid = getLayoutedElements(nodes, edges, 'TB');
 //   nodes = laid.nodes;
 //   edges = laid.edges;

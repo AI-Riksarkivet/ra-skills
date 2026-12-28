@@ -2,7 +2,7 @@
 // $state.raw values can't be exported directly while staying reactive, so we expose
 // getters/setters and consume them with function bindings in the component:
 //
-//   import { getNodes, setNodes, getEdges, setEdges } from '$lib/flow.svelte';
+//   import { getNodes, setNodes, getEdges, setEdges } from '#lib/flow.svelte.ts';
 //   <SvelteFlow bind:nodes={getNodes, setNodes} bind:edges={getEdges, setEdges} />
 //
 // Mutating helpers stay immutable: new objects + reassigned arrays (rule 1).
@@ -32,7 +32,7 @@ export function moveNode(id: string, position: { x: number; y: number }) {
   nodes = nodes.map((n) => (n.id === id ? { ...n, position } : n));
 }
 
-/** Connect two handles using the validating addEdge util. */
+/** Connect two handles from code (validates + dedupes). A connection the user drags is added by Svelte Flow itself. */
 export function connect(connection: Connection) {
   edges = addEdge(connection, edges);
 }

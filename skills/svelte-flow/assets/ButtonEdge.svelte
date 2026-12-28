@@ -43,12 +43,13 @@
     line-height: 1;
     border: 1px solid #d0d0d8;
     border-radius: 50%;
-    background: white;
+    background: light-dark(white, #2b2b2b);
+    color: inherit;
     cursor: pointer;
     font-size: 12px;
   }
   .edge-delete:hover {
-    background: #ffe2e2;
+    background: light-dark(#ffe2e2, #5a2424);
     border-color: #ff8a8a;
   }
 </style>

@@ -14,7 +14,7 @@
 
 ## Built-in edge types
 
-Five built-ins: `default` (bezier), `straight`, `step`, `smoothstep`, `simplebezier`. Set per edge with
+Four built-ins: `default` (bezier), `straight`, `step`, `smoothstep`. Set per edge with
 `type`. Add a `label` for a floating mid-edge label without writing a custom edge:
 
 ```js
@@ -86,7 +86,7 @@ end at `targetX targetY`. (The [svg-path-editor](https://yqnn.github.io/svg-path
 ## `EdgeLabel` (interactive labels)
 
 For labels with controls (buttons, inputs), use `<EdgeLabel>` — a portal that escapes the SVG so you can
-render real HTML. It inherits the edge's z-index and selects the edge on click.
+render real HTML. It inherits the edge's z-index; `selectEdgeOnClick` makes a click on it select the edge.
 
 ```svelte
 <!-- ButtonEdge.svelte -->
@@ -103,8 +103,7 @@ render real HTML. It inherits the edge's z-index and selects the edge on click.
 </EdgeLabel>
 ```
 
-Add `nodrag nopan` to interactive label elements so clicks don't pan the canvas. (`<EdgeLabel>` replaces
-0.x's `<EdgeLabelRenderer>`.)
+Add `nodrag nopan` to interactive label elements so clicks don't pan the canvas.
 
 ## Registering `edgeTypes`
 
@@ -146,15 +145,18 @@ Lifecycle callbacks: `onreconnect`, `onreconnectstart`, `onreconnectend`, and `o
 
 `<SvelteFlow>` connection props/events:
 
-- `onconnect(connection)` — a new connection was made. Usually `edges = addEdge(connection, edges)`.
-- `onconnectstart` / `onconnectend` — drag start/finish (used for "add node on edge drop").
-- `onbeforeconnect(connection)` — return a modified connection/edge, or `false`/`null` to block (replaces
-  0.x's `onEdgeCreate`; e.g. add a custom edge `id`).
+- `onconnect(connection)` — a new connection was made and Svelte Flow is adding its edge. For side effects;
+  don't add the edge yourself.
+- `onconnectstart` / `onconnectend(event, connectionState)` — drag start/finish. `connectionState.to` is in
+  flow coordinates, so "add node on edge drop" uses it as the new node's position without
+  `screenToFlowPosition`. `onreconnectend` gets the same state as its fourth argument.
+- `onbeforeconnect(connection)` — return a modified connection/edge (e.g. with a custom `id` or `type`).
+  Returning nothing, `false` or `null` blocks it.
 - `isValidConnection(connection)` — return `false` to forbid a connection (also a `<Handle>` prop).
 - `connectionMode` — `ConnectionMode.Strict` (default; source↔target only) or `ConnectionMode.Loose`.
 - Click-to-connect: `clickConnect`, `onclickconnectstart`, `onclickconnectend`.
-- Connection line appearance: `connectionLineType`, `connectionLineComponent` (custom component — replaces
-  0.x's `slot="connectionLine"`), `connectionLineStyle`, `connectionRadius`.
+- Connection line appearance: `connectionLineType`, `connectionLineComponent` (custom component),
+  `connectionLineStyle`, `connectionRadius`.
 
 ## `addEdge` and graph utils
 
@@ -177,7 +179,7 @@ To keep a chain connected when deleting a middle node (`a→b→c` ⇒ `a→c`),
 rebuild edges from incomers→outgoers, and return `true`:
 
 ```js
-function onbeforedelete({ nodes: toDelete }) {
+async function onbeforedelete({ nodes: toDelete }) {
   let next = edges;
   for (const node of toDelete) {
     const incomers = getIncomers(node, nodes, edges);

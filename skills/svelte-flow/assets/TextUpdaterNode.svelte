@@ -32,7 +32,8 @@
     padding: 10px 12px;
     border: 1px solid #d0d0d8;
     border-radius: 8px;
-    background: white;
+    background: light-dark(white, #1e1e1e);
+    color: light-dark(#111, #f8f8f8);
     font-size: 12px;
   }
   .text-updater input {

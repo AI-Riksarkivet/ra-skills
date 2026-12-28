@@ -11,14 +11,13 @@
     BackgroundVariant,
     Controls,
     MiniMap,
-    addEdge,
     type Node,
     type Edge,
     type NodeTypes,
     type EdgeTypes,
     type Connection,
   } from '@xyflow/svelte';
-  import '@xyflow/svelte/dist/style.css';
+  import '@xyflow/svelte/style.css';
 
   // Custom node/edge components (delete if you only use built-ins).
   import TextUpdaterNode from './TextUpdaterNode.svelte';
@@ -38,9 +37,9 @@
     { id: 'n1-n2', type: 'button', source: 'n1', target: 'n2' },
   ]);
 
-  // Rule 1: reassign on connect via the addEdge util (validates + dedupes).
-  function handleConnect(connection: Connection) {
-    edges = addEdge({ ...connection, type: 'button' }, edges);
+  // Svelte Flow adds the edge of a new connection itself; here it gets its type first.
+  function typeNewEdge(connection: Connection) {
+    return { ...connection, type: 'button' };
   }
 </script>
 
@@ -53,8 +52,7 @@
     {nodeTypes}
     {edgeTypes}
     fitView
-    colorMode="system"
-    onconnect={handleConnect}
+    onbeforeconnect={typeNewEdge}
   >
     <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
     <Controls />

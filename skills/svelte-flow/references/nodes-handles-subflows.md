@@ -55,8 +55,8 @@ Use `selected` to render selection UI. `positionAbsoluteX/Y` give the node's abs
 
 ## Registering `nodeTypes`
 
-Map a `type` string to a component. **Create the object once** at module scope (or `$derived`) — never
-inline, or Svelte Flow warns and re-renders every frame. Keys must match the node `type` **exactly**
+Map a `type` string to a component. **Create the object once** at module scope (or `$derived`), never
+inline. Keys must match the node `type` **exactly**
 (case-sensitive).
 
 ```svelte
@@ -73,7 +73,7 @@ inline, or Svelte Flow warns and re-renders every frame. Keys must match the nod
 <SvelteFlow bind:nodes bind:edges {nodeTypes} fitView />
 ```
 
-If `type` doesn't match a key you get "Node type not found. Using fallback type 'default'."
+If `type` doesn't match a key you get `Node type "…" not found. Using fallback type "default".`
 
 ## Handles
 
@@ -118,7 +118,7 @@ Position multiple same-side handles with inline `style` (e.g. `left`/`top`) sinc
 ```svelte
 <script lang="ts">
   import { Handle, type HandleProps } from '@xyflow/svelte';
-  let { source, ...rest }: HandleProps = $props();
+  let { source, ...rest }: Omit<HandleProps, 'type'> & { source: string } = $props();
 </script>
 <Handle type="target" isValidConnection={(c) => c.source === source} {...rest} />
 ```
@@ -193,7 +193,9 @@ let nodes = $state.raw([
 
 Rules:
 
-- **Parents must appear before their children** in the `nodes` array.
+- A child may stand before its parent in the `nodes` array.
+- To move a node into or out of a parent at runtime, call `changeParent(id, parentId)` from `useSvelteFlow()`
+  (`null` for out): it converts the position, which setting `parentId` yourself does not.
 - `extent: 'parent'` confines a child to the parent's bounds (the parent needs a width/height). Setting
   `extent` on a node **without** a `parentId` warns ("Only child nodes can use a parent extent").
 - The built-in `'group'` type is a styled transparent container; any node type can be a parent.

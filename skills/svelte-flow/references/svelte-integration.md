@@ -1,13 +1,13 @@
 # Svelte 5 + SvelteKit integration
 
-The part Claude gets wrong. Svelte Flow 1.0 is a Svelte 5 library; its reactivity model is unlike
-React Flow's and unlike Svelte Flow 0.x.
+The part Claude gets wrong. Svelte Flow is a Svelte 5 library; its reactivity model is unlike
+React Flow's.
 
 ## Contents
 - Reactive state: `$state.raw` and immutability
 - Updating nodes & edges
 - Binding (`bind:nodes` / `bind:edges`) and function bindings
-- Hooks return `.current`
+- Hooks take a function and return `.current`
 - The provider / context rule
 - Binding the viewport
 - TypeScript: typing nodes, edges, custom components
@@ -56,20 +56,29 @@ Three correct ways, in order of preference:
    updateNode('1', (n) => ({ ...n, position: { x: 0, y: 0 } }));
    ```
    When updating `data`, always pass a **new** data object — Svelte Flow needs a new reference to detect
-   the change.
-2. **Reassign the array** with `.map`/`.filter` (shown above).
-3. **Hook `.current` reassignment** — `useNodes`, `useEdges`, `useViewport` allow writing back to
-   `.current`:
-   ```js
-   const nodes = useNodes();
-   nodes.current = nodes.current.map(/* … */);
-   ```
+   the change. `updateNode` replaces `data` whole; `updateNodeData` merges. Both are queued and applied in
+   a microtask, so `getNode(id)` on the next line still returns the old node.
+2. **`addNodes` / `addEdges`** (from `useSvelteFlow`) — append one element or an array of them.
+3. **Reassign the array** with `.map`/`.filter` (shown above). `useNodes().current` and
+   `useEdges().current` are read-only.
 
-To add an edge on connect, use the `addEdge` util (it validates + dedupes):
+Svelte Flow adds the edge of a finished connection to `edges` itself. To change that edge first, return the
+changed one from [`onbeforeconnect`](edges-connections.md); adding it again in `onconnect` under another `id`
+gives two edges.
+
+### Watching or vetoing changes
+
+`onnodeschange` / `onedgeschange` receive a `NodeChangeset` / `EdgeChangeset` before Svelte Flow applies it
+(measuring, selecting, dragging, adding, deleting, and the `useSvelteFlow` updates). Remove a change to stop it:
+
 ```js
-import { addEdge } from '@xyflow/svelte';
-<SvelteFlow bind:nodes bind:edges onconnect={(c) => (edges = addEdge(c, edges))} />
+function onnodeschange(changes) {
+  for (const change of changes.getByType('remove')) changes.remove(change);   // nodes can't be deleted
+}
 ```
+
+`changes.clear()` drops the whole set; to apply it yourself, run `nodes = changes.applyTo(nodes)` before
+clearing. Reassigning `nodes` in your own code does not go through these handlers.
 
 ## Binding: `bind:nodes` / `bind:edges`
 
@@ -105,10 +114,10 @@ export const setEdges = (e) => (edges = e);
 
 See [`assets/flow.svelte.ts`](../assets/flow.svelte.ts) for a complete store with helpers.
 
-## Hooks return `.current`
+## Hooks take a function and return `.current`
 
-In Svelte Flow 1.0 hooks return a **reactive object with a `.current` property**, not a writable store
-(the 0.x model). This mirrors Svelte's own `MediaQuery`-style reactive classes.
+Hooks return a **reactive object with a `.current` property**, not a writable store. This mirrors Svelte's
+own `MediaQuery`-style reactive classes.
 
 ```svelte
 <script lang="ts">
@@ -122,16 +131,27 @@ In Svelte Flow 1.0 hooks return a **reactive object with a `.current` property**
 {#each nodes.current as node (node.id)}…{/each}
 ```
 
-There is **no** `$nodes` auto-subscription and **no** `nodes.subscribe(...)`. For `useNodes`/`useEdges`/
-`useViewport` you may also reassign `.current`.
+There is **no** `$nodes` auto-subscription and **no** `nodes.subscribe(...)`. `useViewport().current` can be
+reassigned.
+
+`useNodesData`, `useEdgesData`, `useNodeConnections`, `useInternalNode` and `useOnSelectionChange` take **a
+function that returns their parameters**. The function is tracked, so reactive values inside it stay live and
+the hook needs no `$derived` around it:
+
+```js
+const connections = useNodeConnections(() => ({ handleType: 'target' }));
+const upstream = useNodesData(() => ({ nodeIds: connections.current.map((c) => c.source) }));
+```
+
+`useNode(id)` and `useEdge(id)` take a plain id.
 
 ## The provider / context rule
 
-Hooks (`useNodes`, `useSvelteFlow`, `useConnection`, `useStore`, …) read the flow's Svelte context. They
+Hooks (`useNodes`, `useSvelteFlow`, `useConnection`, `useSvelteFlowStore`, …) read the flow's Svelte context. They
 work only in a component that is a **child of `<SvelteFlow>`** or wrapped in **`<SvelteFlowProvider>`**.
 
-Calling a hook in the same component that renders `<SvelteFlow>`, *before* the flow mounts, throws
-"Could not find a Svelte Flow context." Fixes:
+Calling a hook in the same component that renders `<SvelteFlow>` throws "Seems like you have not used
+SvelteFlowProvider as an ancestor." Fixes:
 
 - Move the hook call into a child component placed inside `<SvelteFlow>…</SvelteFlow>`, **or**
 - Wrap the whole thing in `<SvelteFlowProvider>` (in a parent component).
@@ -166,7 +186,7 @@ Import types from `@xyflow/svelte`. Type your arrays and custom-component props.
   import { SvelteFlow, type Node, type Edge, type FitViewOptions } from '@xyflow/svelte';
   let nodes = $state.raw<Node[]>([...]);
   let edges = $state.raw<Edge[]>([...]);
-  const fitViewOptions: FitViewOptions = { padding: 0.2 };
+  const fitViewOptions: FitViewOptions = { padding: '10%' };   // a bare number is pixels
 </script>
 ```
 
@@ -194,7 +214,7 @@ In the custom component, pass the type to `NodeProps` / `EdgeProps`:
 
 Many APIs (the component, hooks, callbacks) accept a `NodeType` / `EdgeType` generic — a **union** of all
 your custom types. Include `BuiltInNode` / `BuiltInEdge` if you use any built-in `type`
-(`'input'`/`'output'`/`'default'`, `'straight'`/`'step'`/`'smoothstep'`/`'bezier'`):
+(`'input'`/`'output'`/`'default'`/`'group'`, `'straight'`/`'step'`/`'smoothstep'`/`'default'`):
 
 ```ts
 import type { BuiltInNode, BuiltInEdge } from '@xyflow/svelte';
@@ -249,5 +269,4 @@ import Flow from './Flow.svelte';
 const { body } = render(Flow, { props: { nodes, edges, width, height } });
 ```
 
-For `colorMode="system"` during SSR, pass a `colorModeSSR` fallback to avoid a flash. For client-side
-image export instead, see the download-image example (uses `html-to-image`, pinned to `1.11.11`).
+The colour mode needs nothing on the server: it is resolved in CSS. For client-side image export instead, see the download-image example (uses `html-to-image`, pinned to `1.11.11`).

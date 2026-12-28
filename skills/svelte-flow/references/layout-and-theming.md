@@ -91,37 +91,45 @@ a [custom edge](edges-connections.md) that builds its own SVG path. There's no b
 ## Theming: default vs base styles
 
 ```js
-import '@xyflow/svelte/dist/style.css';   // full default look (use this normally)
+import '@xyflow/svelte/style.css';      // the default look (use this normally)
 // or
-import '@xyflow/svelte/dist/base.css';    // only the structural styles SF needs to function
+import '@xyflow/svelte/base.css';       // only the structural styles SF needs to function
+// or
+import '@xyflow/svelte/xy-theme.css';   // the xyflow theme; it includes base.css
 ```
+
+All three put their rules in `@layer xyflow`, so any unlayered CSS of yours wins over them, a global reset
+included.
 
 `base.css` is the **minimum required** for the library to work. If you fully replace `style.css` with your
 own theme, you must still import `base.css`.
 
 ## CSS variables
 
-Tweak the look without replacing styles by overriding `--xy-*` variables under `.svelte-flow`:
+Tweak the look without replacing styles by setting `--xy-*` variables under `.svelte-flow`. The sheet defines
+each default there as `--xy-…-default`; set the name without `-default`. Give both colours with
+`light-dark()`, or the value stays the same in dark mode:
 
 ```css
 .svelte-flow {
-  --xy-node-background-color-default: #ff5050;
-  --xy-edge-stroke-default: #b1b1b7;
-  --xy-handle-background-color-default: #1a192b;
+  --xy-node-background-color: light-dark(#fff5f5, #3a1d1d);
+  --xy-edge-stroke: light-dark(#b1b1b7, #3e3e3e);
+  --xy-handle-background-color: light-dark(#1a192b, #bebebe);
 }
 ```
 
-(These defaults are defined under both `.svelte-flow` and `:root`.)
-
 ## Class overrides & dark mode
 
-Set color mode with the `colorMode` prop (`'light'`/`'dark'`/`'system'`). It adds a class to the root so
-you can target either mode:
+The flow follows the page: `data-theme="dark"` / `"light"` or the class `dark` / `light` on an ancestor
+decides, and without either the system's setting does. `forceColorMode="light"` or `"dark"` overrides both.
+All of it works through CSS `color-scheme`, so `light-dark()` is right in every case, where a `.dark` selector
+misses the system's setting:
 
 ```css
-.dark  .svelte-flow__node { background: #777; color: white; }
-.light .svelte-flow__node { background: white; color: #111; }
+.svelte-flow__node { background: light-dark(white, #777); color: light-dark(#111, white); }
 ```
+
+The pane's grab cursor sits on `.svelte-flow__pane::before`, so a custom cursor goes there.
 
 Overridable classes include `.svelte-flow__node`, `.svelte-flow__edge`, `.svelte-flow__handle`,
 `.svelte-flow__controls`, `.svelte-flow__minimap`. Don't override internal layout classes you find in the
@@ -131,12 +139,13 @@ Custom nodes/edges are Svelte components, so prefer **scoped `<style>`** in them
 
 ## Tailwind
 
-Import the stylesheet into Tailwind's **base layer** so utilities win the cascade:
+Name the layer order first, with `xyflow` over Tailwind's reset and under its utilities:
 
 ```css
 /* app.css */
-@import '@xyflow/svelte/dist/style.css' layer(base);
+@layer theme, base, xyflow, components, utilities;
 @import 'tailwindcss';
+@import '@xyflow/svelte/style.css';
 ```
 
 Then style nodes/handles with utility classes directly (`class="px-4 py-2 rounded-md bg-background …"`,

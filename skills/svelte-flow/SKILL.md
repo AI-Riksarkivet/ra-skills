@@ -1,14 +1,14 @@
 ---
 name: svelte-flow
 version: 1.0.0
-description: "Svelte Flow (@xyflow/svelte) — node-based UI / flow-graph / diagram editors for our SvelteKit frontends, biased to SvelteKit 2 + Svelte 5 (runes). Covers the <SvelteFlow /> component, nodes & edges, handles, custom nodes and custom edges, the built-in Background / Controls / MiniMap / Panel / ViewportPortal components, hooks (useSvelteFlow, useNodes, useEdges, useNodeConnections, useNodesData, useUpdateNodeInternals, useStore, …), edge-path utils (getBezierPath / getSmoothStepPath / getStraightPath), graph utils (addEdge, getConnectedEdges, getIncomers/getOutgoers), connection validation, reconnectable edges, sub-flows, theming, SSR, TypeScript generics, and external layouting (dagre / d3-hierarchy / d3-force / elkjs). Encodes the Svelte 5 reality that trips Claude up: nodes/edges are $state.raw and immutable, you bind:nodes / bind:edges, hooks return .current and must run inside the flow context, and the stylesheet must be imported. Ships copy-paste SvelteKit templates (a golden-path Flow.svelte, a custom node, a custom edge, a flow store module, a dagre layout helper) plus a reference per topic. Use when building, modifying, or reviewing a node editor / graph / workflow / pipeline / mind-map / diagram UI in the SvelteKit app, or when the user mentions Svelte Flow, @xyflow/svelte, xyflow, nodes-and-edges, handles, or a drag-to-connect canvas. NOT for static diagrams (use Mermaid / the architecture-diagram skill), charting (use LayerChart), or React Flow (@xyflow/react — different package)."
+description: "Svelte Flow (@xyflow/svelte) — node-based UI / flow-graph / diagram editors for our SvelteKit frontends, biased to SvelteKit + Svelte 5 (runes). Covers the <SvelteFlow /> component, nodes & edges, handles, custom nodes and custom edges, the built-in Background / Controls / MiniMap / Panel / ViewportPortal components, hooks (useSvelteFlow, useNodes, useEdges, useNodeConnections, useNodesData, useUpdateNodeInternals, useSvelteFlowStore, …), edge-path utils (getBezierPath / getSmoothStepPath / getStraightPath), graph utils (addEdge, getConnectedEdges, getIncomers/getOutgoers), connection validation, reconnectable edges, sub-flows, theming, SSR, TypeScript generics, and external layouting (dagre / d3-hierarchy / d3-force / elkjs). Encodes the Svelte 5 reality that trips Claude up: nodes/edges are $state.raw and immutable, you bind:nodes / bind:edges, hooks take their parameters as a function, return .current and must run inside the flow context, and the stylesheet must be imported. Ships copy-paste SvelteKit templates (a golden-path Flow.svelte, a custom node, a custom edge, a flow store module, a dagre layout helper) plus a reference per topic. Use when building, modifying, or reviewing a node editor / graph / workflow / pipeline / mind-map / diagram UI in the SvelteKit app, or when the user mentions Svelte Flow, @xyflow/svelte, xyflow, nodes-and-edges, handles, or a drag-to-connect canvas. NOT for static diagrams (use Mermaid / the architecture-diagram skill), charting (use LayerChart), or React Flow (@xyflow/react — different package)."
 ---
 
 # Svelte Flow (@xyflow/svelte) for SvelteKit
 
 Interactive node-based UIs — flow editors, graph/diagram canvases, workflow & pipeline builders — for
-a **SvelteKit 2 + Svelte 5** frontend. This skill targets **Svelte Flow 1.0** (the Svelte 5
-rewrite). The library API is small; the hard part is Svelte 5 reactivity — and that's exactly where
+a **SvelteKit + Svelte 5** frontend. This skill targets **Svelte Flow 2** (checked against 2.1.0).
+The library API is small; the hard part is Svelte 5 reactivity — and that's exactly where
 generated code goes wrong.
 
 > Package: `@xyflow/svelte` (install with `bun add @xyflow/svelte`). This is **not** React Flow
@@ -38,13 +38,14 @@ These prevent ~every common bug. Details + the error each one causes are in
 2. **Bind, don't pass.** `<SvelteFlow bind:nodes bind:edges />`. Plain `{nodes}` won't write
    drag/select/connect changes back to your arrays. State in another module → use
    [function bindings](references/svelte-integration.md).
-3. **Import the stylesheet, once.** `import '@xyflow/svelte/dist/style.css';` in your entry/layout.
-   Missing it = invisible edges, broken handles, and a warning. (Tailwind: import it `layer(base)`.)
+3. **Import the stylesheet, once.** `import '@xyflow/svelte/style.css';` in your entry/layout.
+   Missing it = invisible edges and broken handles, with no warning. (Its rules live in `@layer xyflow`;
+   Tailwind needs that layer [placed between `base` and `utilities`](references/layout-and-theming.md).)
 4. **The wrapper needs width *and* height.** `<SvelteFlow />` fills its parent; a zero-height `<div>`
    renders an empty canvas. Wrap it in an element with explicit or inherited dimensions.
 5. **Hooks run inside the flow and return `.current`.** `useNodes()`, `useSvelteFlow()`, etc. only work
    in a component rendered inside `<SvelteFlow>` or `<SvelteFlowProvider>`. Read reactive values via
-   `.current`. Define `nodeTypes` / `edgeTypes` **once at module scope** (not inline) and make each key
+   `.current`, and pass parameters as a function: `useNodesData(() => ({ nodeIds }))`. Define `nodeTypes` / `edgeTypes` **once at module scope** (not inline) and make each key
    match the node/edge `type` string exactly.
 
 ## Quick start
@@ -52,7 +53,7 @@ These prevent ~every common bug. Details + the error each one causes are in
 ```svelte
 <script lang="ts">
   import { SvelteFlow, Background, Controls, MiniMap, BackgroundVariant } from '@xyflow/svelte';
-  import '@xyflow/svelte/dist/style.css';
+  import '@xyflow/svelte/style.css';
   import type { Node, Edge } from '@xyflow/svelte';
 
   let nodes = $state.raw<Node[]>([
@@ -65,7 +66,7 @@ These prevent ~every common bug. Details + the error each one causes are in
 </script>
 
 <div style:width="100%" style:height="100vh">
-  <SvelteFlow bind:nodes bind:edges fitView colorMode="system">
+  <SvelteFlow bind:nodes bind:edges fitView>
     <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
     <Controls />
     <MiniMap />
@@ -74,7 +75,7 @@ These prevent ~every common bug. Details + the error each one causes are in
 ```
 
 A node needs `id` + `position` + `data`; an edge needs `id` + `source` + `target`. `fitView` frames the
-graph on load. Scaffold the fuller version from [`assets/Flow.svelte`](assets/Flow.svelte).
+graph on load. The flow follows the system's light or dark mode by itself. Scaffold the fuller version from [`assets/Flow.svelte`](assets/Flow.svelte).
 
 ## Golden path — pick the approach
 
@@ -128,7 +129,7 @@ handles at runtime, call `useUpdateNodeInternals()`. Full patterns:
 
 ## Workflow when invoked
 
-1. **Confirm the stack** — Svelte 5 runes + SvelteKit 2 (`package.json`, `svelte.config.js`). Ensure
+1. **Confirm the stack** — Svelte 5 runes + SvelteKit (`package.json`). Ensure
    `@xyflow/svelte` is installed (`bun add @xyflow/svelte`) and the stylesheet is imported once.
 2. **Start from a template** in `assets/` rather than from scratch — they already encode the five rules.
 3. **Read the topic reference** you need (table below) before using any prop/hook/util — don't guess
@@ -146,14 +147,14 @@ handles at runtime, call `useUpdateNodeInternals()`. Full patterns:
 | [`references/nodes-handles-subflows.md`](references/nodes-handles-subflows.md) | Custom nodes, `NodeProps`, `nodeTypes`, handles (multiple/ids/custom/`Loose`/dynamic + `useUpdateNodeInternals`), `nodrag`/`nopan`/`nowheel`, `updateNodeData`, `NodeResizer`/`NodeToolbar`, sub-flows (`parentId`, `extent:'parent'`). |
 | [`references/edges-connections.md`](references/edges-connections.md) | Custom edges, `EdgeProps`, `edgeTypes`, path utils + custom SVG paths, `BaseEdge`/`EdgeLabel`, markers, reconnectable edges (`EdgeReconnectAnchor`), connection events & validation (`isValidConnection`, `onbeforeconnect`, `ConnectionMode`), `addEdge`, graph utils, delete-middle-node. |
 | [`references/hooks-components-api.md`](references/hooks-components-api.md) | Every hook + `useSvelteFlow` methods, the built-in components (`Background`/`Controls`/`MiniMap`/`Panel`/`ViewportPortal`), and the grouped `<SvelteFlow>` prop & event catalog. |
-| [`references/layout-and-theming.md`](references/layout-and-theming.md) | Auto-layout with dagre / d3-hierarchy / d3-force / elkjs (measure → compute → reassign), edge routing, theming (CSS variables, class overrides, dark mode, Tailwind `layer(base)`). |
-| [`references/troubleshooting-and-migration.md`](references/troubleshooting-and-migration.md) | Every common warning/error + fix, "edges not showing" checklist, and the v0 → v1 migration map (`writable`→`$state.raw`, `bind:`, `$props()`, hooks `.current`, `EdgeLabelRenderer`→`EdgeLabel`, `onEdgeCreate`→`onbeforeconnect`). |
+| [`references/layout-and-theming.md`](references/layout-and-theming.md) | Auto-layout with dagre / d3-hierarchy / d3-force / elkjs (measure → compute → reassign), edge routing, theming (CSS variables, class overrides, dark mode, Tailwind and `@layer xyflow`). |
+| [`references/troubleshooting-and-migration.md`](references/troubleshooting-and-migration.md) | Every common warning/error + fix, "edges not showing" checklist, and the v1 → v2 migration map (hook parameters as a function, `useStore`→`useSvelteFlowStore`, `colorMode`→`forceColorMode`, `@layer xyflow`, `fitView` padding, removed names). |
 
 ## Templates (`assets/`)
 
 | File | What it is |
 |---|---|
-| [`assets/Flow.svelte`](assets/Flow.svelte) | Golden-path flow: styles imported, `$state.raw` + `bind:`, Background/Controls/MiniMap, `nodeTypes`/`edgeTypes` wired, sized wrapper, `onconnect` via `addEdge`. |
+| [`assets/Flow.svelte`](assets/Flow.svelte) | Golden-path flow: styles imported, `$state.raw` + `bind:`, Background/Controls/MiniMap, `nodeTypes`/`edgeTypes` wired, sized wrapper, new edges typed in `onbeforeconnect`. |
 | [`assets/TextUpdaterNode.svelte`](assets/TextUpdaterNode.svelte) | Custom node: `Handle`s + `updateNodeData` + `nodrag`, with scoped styles. |
 | [`assets/ButtonEdge.svelte`](assets/ButtonEdge.svelte) | Custom edge: `getBezierPath` + `BaseEdge` + `EdgeLabel` with a delete button (`deleteElements`). |
 | [`assets/flow.svelte.ts`](assets/flow.svelte.ts) | `$state.raw` graph store in a module + getters/setters for function bindings + immutable `addNode`/`updateNodeData` helpers. |
