@@ -4,13 +4,11 @@ Universal patterns that apply to every dockerfile in this repo. Loaded for any d
 
 ## Dockerfile syntax frontend
 
-Always declare the BuildKit frontend as the very first line: `# syntax=docker/dockerfile:1.11` (or a newer pinned version). This is a parser directive — it must appear before any other content including blank lines. It enables BuildKit-only features (cache mounts, bind mounts, `--network=none`, etc.) and unlocks the `docker buildx build --check` linting command.
+Leave out the `# syntax=docker/dockerfile:<version>` line. It picks the frontend of a `docker buildx` build only: Dagger, which builds the images here, uses its own frontend and ignores the line. Cache, bind and secret mounts work without it.
 
-Run `docker buildx build --check .` during authoring to catch problems before a full build. The check flag activates two lints that matter here: `InvalidDefinitionDescription`, which fires when a `FROM` stage lacks the required stage-description comment above it, and `SecretsUsedInArgOrEnv`, which fires when a secret is passed via `ARG` or `ENV` rather than through a secret mount. Catching these at authoring time costs seconds; catching them in a CI pipeline costs minutes and a pipeline re-run.
+Run `docker buildx build --check .` during authoring to catch problems before a full build. The lint that matters most here is `SecretsUsedInArgOrEnv`, which fires when a secret is passed via `ARG` or `ENV` rather than through a secret mount. Catching it at authoring time costs seconds; catching it in a CI pipeline costs minutes and a pipeline re-run.
 
 ```dockerfile
-# syntax=docker/dockerfile:1.11
-
 # ── base: minimal Python runtime ──────────────────────────────────────────────
 FROM python:3.12-slim AS base
 
@@ -27,11 +25,9 @@ COPY --from=builder /app /app
 
 Every stage in a multi-stage build must have a consistent, descriptive `AS <name>` alias. Use lowercase with hyphens (e.g., `AS base`, `AS builder`, `AS test`, `AS final`). The name must be consistent if other stages reference it with `COPY --from=<name>` — a rename is a breaking change. Keep stage names short but unambiguous.
 
-Each `FROM` line must have a `# ──` comment immediately above it describing the stage's purpose (required by the `InvalidDefinitionDescription` lint in dockerfile syntax 1.11+). A minimal two-stage skeleton:
+Each `FROM` line must have a `# ──` comment immediately above it describing the stage's purpose. A minimal two-stage skeleton:
 
 ```dockerfile
-# syntax=docker/dockerfile:1.11
-
 # ── builder: compile and install ──────────────────────────────────────────────
 FROM python:3.12-slim AS builder
 RUN pip install uv

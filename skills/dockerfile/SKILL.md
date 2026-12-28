@@ -40,7 +40,6 @@ Always also load `references/principles.md` — applies to every dockerfile.
 8. **Read-only-rootfs ready.** Final image runs cleanly under `--read-only --tmpfs /tmp`. Writable paths are `/tmp` or explicit volumes.
 9. **Secrets via `--mount=type=secret`, never `ARG`.** With `--provenance=mode=max` (SLSA), ARG values become public in the attestation.
 10. **No build leakage.** Final image must not contain build toolchain (gcc, make), package managers (apt, the `uv` binary), `.git`, tests, or dev-dependencies.
-11. **First line is `# syntax=docker/dockerfile:1.11`** — pins the BuildKit frontend version. Required for the cache/bind/secret mount syntax used elsewhere in these rules.
 
 ## When to load each reference
 
@@ -51,7 +50,7 @@ Always also load `references/principles.md` — applies to every dockerfile.
 
 ## After authoring
 
-1. Run `docker buildx build --check -f .docker/<name>.dockerfile .` — catches `SecretsUsedInArgOrEnv`, missing stage-description comments.
+1. Run `docker buildx build --check -f .docker/<name>.dockerfile .` — catches `SecretsUsedInArgOrEnv`.
 2. Run `hadolint --config .hadolint.yaml .docker/<name>.dockerfile`. CI gates on this.
 3. Build twice: `docker buildx build -f .docker/<name>.dockerfile --build-arg BUILD_DATE=$(date -u +%FT%TZ) --build-arg VCS_REF=$(git rev-parse HEAD) --build-arg VERSION=$(git describe --always) -t <name>:dev .`. The second build should be dominated by `CACHED` layers — that confirms the cache mount + bind mount + COPY-order discipline are correct.
 4. When bumping a base image: `docker buildx imagetools inspect <ref>` → record digest. **Refuse digests older than ~90 days** (see bump workflow in `references/principles.md`); scan with Trivy/Grype/Docker Scout (CVE-2024-3094 was still found in pinned images in mid-2025).

@@ -135,7 +135,7 @@ Place this after the `/.well-known/` exemption intent is clear. nginx evaluates 
 
 The official `nginxinc/nginx-unprivileged` image does not ship the `ngx_brotli` module. There are two paths:
 
-**(a) Gzip-only (recommended default).** Enable `precompress: true` in `svelte.config.js` under the adapter-static options. Vite/Rollup will emit `.gz` siblings for every asset. Then add `gzip_static on;` to the nginx config so nginx serves the pre-compressed file directly without runtime CPU:
+**(a) Gzip-only (recommended default).** Enable `precompress: true` in the adapter-static options, under `adapter` of the `sveltekit()` plugin in `vite.config.ts`. The adapter writes a `.gz` and a `.br` beside every asset it can compress. Then add `gzip_static on;` to the nginx config so nginx serves the pre-compressed file directly without runtime CPU:
 
 ```nginx
 gzip_static on;
@@ -151,7 +151,7 @@ Svelte 5 still emits inline event handlers in compiled output — for example `_
 
 There are two remediation paths:
 
-**SvelteKit-side (recommended).** Use the `csp` option in `svelte.config.js`. SvelteKit computes a nonce or hash for each inline script per build and injects it into the HTML `<meta>` CSP tag or a `Content-Security-Policy` header. The framework becomes the source of truth; the nginx config just passes the header through without trying to enumerate hashes.
+**SvelteKit-side (recommended).** Use the `csp` option of the `sveltekit()` plugin in `vite.config.ts`. SvelteKit computes a nonce or hash for each inline script per build and injects it into the HTML `<meta>` CSP tag or a `Content-Security-Policy` header. The framework becomes the source of truth; the nginx config just passes the header through without trying to enumerate hashes.
 
 **nginx-side fallback.** Include `'unsafe-hashes'` plus the SHA-256 hashes of the specific inline event-handler snippets in the nginx `Content-Security-Policy` header. This is fragile: hashes change when Svelte's compiler output changes, so the nginx config must be updated on every Svelte upgrade.
 
