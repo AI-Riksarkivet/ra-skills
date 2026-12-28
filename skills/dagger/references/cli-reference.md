@@ -1,10 +1,10 @@
-# CLI & Dagger Shell Reference
+# CLI Reference
 
 ## Contents
 
 - Installation
 - CLI commands
-- Dagger Shell (interactive REPL)
+- Dagger scripts (`dagger -c`)
 - CI integration (GitHub Actions, GitLab)
 - Module management
 - Debugging & observability
@@ -31,50 +31,53 @@ Requires a container runtime: Docker, Podman, nerdctl, or Apple Container.
 ### Module lifecycle
 
 ```bash
-dagger init --sdk=go --name=myproject     # create new module
-dagger develop                             # regenerate SDK bindings
-dagger functions                           # list available functions
-dagger call <function> [flags]             # call a function
+dagger module install dagger.io/sdk/go     # add the Go SDK, once per workspace
+dagger module init go --name myproject -y  # create new module
+dagger generate -y                         # regenerate SDK bindings
+dagger api functions                       # list available functions
+dagger api call <function> [flags]         # call a function
 ```
 
 ### Calling functions
 
 ```bash
 # Simple call
-dagger call build --src=.
+dagger api call build --src=.
 
 # Chained calls (method on returned type)
-dagger call build --src=. publish --address=ttl.sh/myapp:1h
+dagger api call build --src=. publish --address=ttl.sh/myapp:1h
 
 # Export file to host
-dagger call build --src=. export --path=./output/app
+dagger api call build --src=. export --path=./output/app
 
 # Export directory
-dagger call build-dir --src=. export --path=./dist/
+dagger api call build-dir --src=. export --path=./dist/
 ```
 
 ### Passing arguments
 
 ```bash
 # String / basic types
-dagger call hello --name="world"
+dagger api call hello --name="world"
 
 # Directories (local or remote)
-dagger call build --src=.
-dagger call build --src=https://github.com/user/repo
+dagger api call build --src=.
+dagger api call build --src=https://github.com/user/repo
 
 # Git refs
-dagger call build --src=https://github.com/user/repo#branch
+dagger api call build --src=https://github.com/user/repo#branch
 
 # Secrets from env vars
-dagger call push --token=env:REGISTRY_TOKEN
+dagger api call push --token=env://REGISTRY_TOKEN
 
 # Secrets from files
-dagger call push --token=file:./secret.txt
+dagger api call push --token=file://./secret.txt
 
 # Secrets from command output
-dagger call push --token=cmd:"vault read -field=token secret/registry"
+dagger api call push --token="cmd://vault read -field=token secret/registry"
 ```
+
+The `<provider>://` scheme is required: the shorthand `env:NAME` is an error.
 
 ### Using remote modules directly
 
@@ -83,56 +86,48 @@ Run functions from Daggerverse modules without writing code:
 ```bash
 # Use a Go builder module
 dagger -m github.com/kpenfound/dagger-modules/golang@v0.2.1 \
-    call build --source=. publish --address=ttl.sh/myapp:1h
+    api call build --source=. publish --address=ttl.sh/myapp:1h
 
 # Use a community linter
 dagger -m github.com/example/golangci-lint \
-    call lint --source=.
+    api call lint --source=.
 ```
 
 ### Module dependencies
 
 ```bash
-# Install a dependency
-dagger install github.com/kpenfound/dagger-modules/golang@v0.2.1
+# Call a module from this module's code (run in the module's directory)
+dagger module client add github.com/kpenfound/dagger-modules/golang@v0.2.1 --sdk=go -y
 
-# Install a toolchain (no-code usage)
-dagger toolchain install github.com/example/linter
+# Install a module in the workspace (no-code usage)
+dagger module install dagger.io/go
 
-# Show module info
-dagger config
+# Move an installed module to another version
+dagger module update go --version <version>
+
+# Show the installed modules and the workspace configuration
+dagger module list
+dagger workspace config
 ```
 
-## Dagger Shell (interactive REPL)
+## Dagger scripts (`dagger -c`)
 
-Launch with `dagger` (no arguments):
+`dagger -c '<script>'` runs one pipeline, and `dagger <file>` a file of them. `dagger` with no arguments prints its usage.
 
-```
-$ dagger
-
+```bash
 # Create and manipulate containers
-> container | from alpine | with-exec uname -a | stdout
-> container | from golang:1.23 | terminal     # interactive shell
+dagger -c 'container | from alpine | with-exec uname -a | stdout'
+dagger -c 'container | from golang:1.23 | terminal'     # interactive shell
 
 # Work with directories
-> directory | with-new-file hello.txt "hi" | entries
+dagger -c 'directory | with-new-file hello.txt "hi" | entries'
 
 # Context-sensitive help
-> container | from alpine | .help
-> container | from alpine | .help with-exec
-
-# Chain complex workflows
-> container | from alpine | \
-    with-new-file /hi.txt "Hello!" | \
-    with-entrypoint cat /hi.txt | \
-    publish ttl.sh/hello
-
-# Run module functions (if in a module directory)
-> build --src=.
-> test --src=.
+dagger -c 'container | from alpine | .help'
+dagger -c 'container | from alpine | .help with-exec'
 ```
 
-### Shell tips
+### Script tips
 
 - Pipe (`|`) chains function calls on returned types
 - `terminal` opens an interactive shell inside any container for debugging
@@ -194,7 +189,7 @@ jobs:
       - name: Install Dagger
         run: curl -fsSL https://dl.dagger.io/dagger/install.sh | sh
       - name: Run pipeline
-        run: dagger call ci --src=. --address=ttl.sh/myapp:${{ github.sha }}
+        run: dagger api call ci --src=. --address=ttl.sh/myapp:${{ github.sha }}
 ```
 
 For publish workflows with SBOM, provenance, and signing:
@@ -214,7 +209,7 @@ For publish workflows with SBOM, provenance, and signing:
 ci:
   extends: .dagger
   script:
-    - dagger call ci --src=. --address=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    - dagger api call ci --src=. --address=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
 ```
 
 ## Debugging & observability
@@ -230,10 +225,10 @@ func (m *Myproject) Debug(src *dagger.Directory) *dagger.Container {
 }
 ```
 
-From Shell:
+From a script, or on any command whose exec fails with `-i` (`--shell-on-error`):
 
-```
-> container | from alpine | with-exec apk add curl | terminal
+```bash
+dagger -c 'container | from alpine | with-exec apk add curl | terminal'
 ```
 
 ### Built-in TUI
@@ -248,7 +243,7 @@ or any compatible backend:
 
 ```bash
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
-dagger call ci --src=.
+dagger api call ci --src=.
 ```
 
 ### Dagger Cloud
@@ -258,30 +253,37 @@ and monitoring cache performance across local and CI runs:
 
 ```bash
 export DAGGER_CLOUD_TOKEN=your-token
-dagger call ci --src=.
+dagger api call ci --src=.
 ```
 
 ## Module management
 
-### dagger.json
+### dagger.toml
 
-The module config file tracks SDK, dependencies, and metadata:
+The workspace configuration tracks the installed modules, the SDKs and what each SDK generates.
+The `dagger module` commands write it:
 
-```json
-{
-	"name": "myproject",
-	"engineVersion": "v0.19.10",
-	"sdk": {
-		"source": "go"
-	},
-	"dependencies": [
-		{
-			"name": "golang",
-			"source": "github.com/kpenfound/dagger-modules/golang@v0.2.1"
-		}
-	]
-}
+```toml
+[modules.go-sdk]
+source = "dagger.io/sdk/go"
+
+[modules.myproject]
+source = ".dagger/modules/myproject"
+
+[sdks.go]
+module = "go-sdk"
+
+[sdks.go.scopes.".dagger/modules/myproject"]
+is-module = true
+name = "myproject"
+clients = ["github.com/kpenfound/dagger-modules/golang@v0.2.1"]
 ```
+
+`dagger.lock` beside it pins the resolved versions; `dagger lock update` refreshes them. The module's own manifest,
+`dagger-module.toml`, is generated.
+
+A repository with a `dagger.json` runs as it is. `dagger workspace migrate --no-apply` previews the conversion and
+`dagger workspace migrate -y` applies it; run `dagger generate -y` after it.
 
 ### Go workspace integration
 
@@ -289,9 +291,7 @@ For modules inside a larger Go project, use Go workspaces:
 
 ```bash
 # At repo root
-go work init
-go work use .
-go work use ./.dagger
+go work init . ./.dagger/modules/myproject
 ```
 
 This gives your IDE full type resolution across both your app and Dagger code.

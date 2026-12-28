@@ -1,5 +1,8 @@
 # Go SDK Patterns
 
+The code is written for a module with a `dagger.json` (`dag`, `*dagger.Directory`). For a module from
+`dagger module init go`, replace those names as SKILL.md § Core concepts shows.
+
 ## Contents
 
 - Dockerfile-based builds with build args
@@ -21,7 +24,7 @@
 
 ## Dockerfile-based builds with build args
 
-When a Dockerfile already exists, use `Container().Build()` with build args:
+When a Dockerfile already exists, use `Directory.DockerBuild()` with build args:
 
 ```go
 func (m *Myproject) BuildLocal(
@@ -51,11 +54,10 @@ func (m *Myproject) BuildLocal(
         }
     }
 
-    return dag.Container().
-        Build(source, dagger.ContainerBuildOpts{
-            Dockerfile: ".docker/myapp.dockerfile",
-            BuildArgs:  buildArgs,
-        }), nil
+    return source.DockerBuild(dagger.DirectoryDockerBuildOpts{
+        Dockerfile: ".docker/myapp.dockerfile",
+        BuildArgs:  buildArgs,
+    }), nil
 }
 
 // Build wraps BuildLocal with sensible defaults
@@ -260,9 +262,9 @@ func (m *Myproject) PublishDocker(
 Call:
 
 ```bash
-dagger call publish-docker \
-    --docker-username=env:DOCKER_USER \
-    --docker-password=env:DOCKER_TOKEN \
+dagger api call publish-docker \
+    --docker-username=env://DOCKER_USER \
+    --docker-password=env://DOCKER_TOKEN \
     --tag=v1.2.3
 ```
 
@@ -299,10 +301,10 @@ func (m *Myproject) PublishPypi(
 
 ## Docker Compose integration
 
-Install the community docker-compose module from Daggerverse:
+Add the community docker-compose module from Daggerverse:
 
 ```bash
-dagger install github.com/shykes/daggerverse/docker-compose@f82c283510bac0399451dff7ffbec0274bfc3bd4
+dagger module client add github.com/shykes/daggerverse/docker-compose@f82c283510bac0399451dff7ffbec0274bfc3bd4 --sdk=go -y
 ```
 
 The module provides a native Dagger reimplementation of Docker Compose.
@@ -496,7 +498,7 @@ container.WithSecretVariable("UV_PUBLISH_PASSWORD", pypiToken)
 container.WithMountedSecret("/run/secrets/token", tokenSecret)
 ```
 
-Secret sources on the CLI (`env:`, `file:`, `cmd:`): see cli-reference.md
+Secret sources on the CLI (`env://`, `file://`, `cmd://`): see cli-reference.md
 § Passing arguments.
 
 ## Multi-platform builds

@@ -133,7 +133,7 @@ func (m *Myproject) ExportSbom(
 }
 ```
 
-Call: `dagger call generate-sbom --format spdx-json export --path ./sbom.spdx.json`
+Call: `dagger api call generate-sbom --format spdx-json export --path ./sbom.spdx.json`
 
 ## SARIF output for GitHub Security
 

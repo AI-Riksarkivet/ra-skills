@@ -2,7 +2,7 @@
 
 Use these resources when the skill's patterns don't cover a specific
 method, option struct, or advanced feature. Listed in priority order.
-Fastest interactive discovery is `.help` in Dagger Shell — see SKILL.md
+Fastest discovery is `.help` in a Dagger script — see SKILL.md
 § Finding answers beyond this skill.
 
 ---
@@ -10,50 +10,34 @@ Fastest interactive discovery is `.help` in Dagger Shell — see SKILL.md
 ## Go SDK reference (pkg.go.dev)
 
 Canonical source of truth for method signatures and option structs:
-→ https://pkg.go.dev/dagger.io/dagger
+→ https://pkg.go.dev/dagger.io/dagger/core
 
 Search for types: `Container`, `Directory`, `File`, `Secret`, `Service`,
-`CacheVolume`, `GitRepository`, `LLM`, `Env`, `CurrentModule`.
+`CacheVolume`, `GitRepository`, `LLM`, `CurrentModule`.
 
 ## Official documentation (docs.dagger.io)
 
-Conceptual guides and tutorials organized by topic:
+**Core types** (each type has its own sub-page, e.g. `/reference/api/container`):
+→ https://docs.dagger.io/reference/api
 
-**Core types** (each type has its own sub-page with examples):
-→ https://docs.dagger.io/getting-started/types
+**Writing modules & functions** (arguments & pragmas, return types, dependencies, checks, testing, CI):
+→ https://docs.dagger.io/reference/sdks/go
 
-- Container: https://docs.dagger.io/getting-started/types/container
-- Directory: https://docs.dagger.io/getting-started/types/directory
-- File: https://docs.dagger.io/getting-started/types/file
-- Secret: https://docs.dagger.io/getting-started/types/secret
-- Service: https://docs.dagger.io/getting-started/types/service
-- CacheVolume: https://docs.dagger.io/getting-started/types/cachevolume
-- LLM: https://docs.dagger.io/getting-started/types/llm
-- Env: https://docs.dagger.io/getting-started/types/env
-- GitRepository: https://docs.dagger.io/getting-started/types/git
+**Using modules**:
 
-**Writing modules & functions**:
+- Calling and chaining functions: https://docs.dagger.io/using/calling-functions
+- Checks: https://docs.dagger.io/using/checking
+- Generators: https://docs.dagger.io/using/generating
+- Services: https://docs.dagger.io/using/services
+- Official modules: https://docs.dagger.io/reference/modules
 
-- Functions: https://docs.dagger.io/extending/functions
-- Arguments & pragmas: https://docs.dagger.io/extending/arguments
-- Return types: https://docs.dagger.io/extending/return-types
-- Chaining: https://docs.dagger.io/extending/chaining
-- Module dependencies: https://docs.dagger.io/extending/module-dependencies
-- Custom types: https://docs.dagger.io/extending
+**Configuration**:
 
-**Core concepts**:
+- `dagger.toml`, `dagger-module.toml`, `dagger.lock`: https://docs.dagger.io/reference/config-files
+- Secret providers: https://docs.dagger.io/config/secrets
+- From 0.x to 1.0: https://docs.dagger.io/migrate-to-v1
 
-- Toolchains & checks: https://docs.dagger.io/core-concepts/toolchains
-- Functions: https://docs.dagger.io/core-concepts/functions
-
-**Recipes & integrations**:
-
-- Cookbook: https://docs.dagger.io/cookbook
-- GitHub Actions: https://docs.dagger.io/getting-started/ci-integrations/github-actions
-- GitLab CI: https://docs.dagger.io/getting-started/ci-integrations/gitlab
-- Use cases: https://docs.dagger.io/use-cases
-
-**Full API reference**: https://docs.dagger.io/reference/
+**CLI reference**: https://docs.dagger.io/reference/cli
 
 ## Daggerverse (community modules)
 
@@ -71,12 +55,12 @@ command and full usage in go-patterns.md § Docker Compose integration.
 
 ### Using modules ad-hoc (without installing)
 
-`dagger -m <module-ref> call ...` — see cli-reference.md § Using remote
+`dagger -m <module-ref> api call ...` — see cli-reference.md § Using remote
 modules directly.
 
 ### Installing as a dependency
 
-`dagger install` plus usage via `dag`: see SKILL.md § Module dependencies.
+`dagger module client add` plus the generated package: see SKILL.md § Module dependencies.
 
 Modules on Daggerverse have documentation pages showing available
 functions, arguments, and usage examples. Always pin to a version tag.
@@ -84,11 +68,12 @@ functions, arguments, and usage examples. Always pin to a version tag.
 ### Listing installed dependencies
 
 ```bash
-cat dagger.json  # shows module dependencies
-dagger functions  # lists all functions including from dependencies
+dagger module client list --sdk=go  # the module's dependencies
+dagger module list                  # the workspace's modules
+dagger api functions                # their functions
 ```
 
 ## When to search the web
 
-Check the SDK version in `go.mod` (e.g. `dagger.io/dagger v0.19.x`)
+Check the SDK version in `go.mod` (e.g. `dagger.io/dagger v1.0.0`)
 and search accordingly — some methods are added or changed between versions.
