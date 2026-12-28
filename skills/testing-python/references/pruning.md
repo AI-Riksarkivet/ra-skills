@@ -15,7 +15,7 @@ its own lines as production.
 S=$(mktemp -d)
 T="<package>/tests <the integration tests that drive it>"        # the scope
 F="<the default lane's marker filter>"                           # e.g. "not slow"
-COVERAGE_CORE=pytrace COVERAGE_FILE=$S/.coverage uv run pytest $T -m "$F" -n <N> -q --cov --cov-context=test --cov-report=
+COVERAGE_CORE=ctrace COVERAGE_FILE=$S/.coverage uv run pytest $T -m "$F" -n <N> -q --cov --cov-context=test --cov-report=
 COVERAGE_FILE=$S/.coverage uv run coverage json --show-contexts -o $S/cov.json -q
 uv run pytest $T -m "$F" --collect-only -q | grep '::' > $S/ids.txt
 ```
@@ -27,8 +27,8 @@ same findings at `-n 4` as in one process).
 
 On Python 3.14+ coverage's default core is `sys.monitoring`, which records fewer per-test contexts: one codebase
 measured a union of 22,445 lines under it and 22,706 under `COVERAGE_CORE=pytrace`, on the same code (coverage
-7.15.2, CPython 3.15.2). Pin `COVERAGE_CORE=pytrace` for every run whose contexts are compared; the C tracer has no
-3.15 build there (`coverage debug sys`: `CTracer: unavailable`, and `ctrace` falls back to the Python tracer).
+7.15.2, CPython 3.15.2). Pin `COVERAGE_CORE=ctrace` for every run whose contexts are compared: the C tracer supports
+contexts, as the slower `pytrace` does, and has 3.15 wheels from coverage 7.15.4 (`coverage debug sys` prints `CTracer: available`).
 
 ## 2. Tests that execute no production line
 
